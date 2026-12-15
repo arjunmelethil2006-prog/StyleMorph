@@ -40,3 +40,9 @@ Third-party software: Bootstrap 5.3.8 (MIT, included license). Google MediaPipe 
 The default feature uses an opt-in browser location or an entered locality and opens a [Google Maps search](https://developers.google.com/maps/documentation/urls/get-started). It does not require a key. No location is sent to the Django server in this mode.
 To enable ranked cards with Google Maps ratings/counts inside the app, configure **Places API (New)** in a Google Cloud project with billing enabled and add the API-restricted server key to Render as the secret `GOOGLE_PLACES_API_KEY`. Set a project quota and billing alerts before enabling it. The app sends approximate coordinates only on an explicit location search, requests at most 15 barbers within 5 km, and orders them by a rating adjusted for review count. It uses the Google Maps links for full reviews and directions. It does not store Places results.
 The photo scanner uses a CPU landmark fallback on devices without working WebGL via the locally executing Face API browser bundle from JSDelivr. Estimates may vary between models.
+
+### 360° reference previews
+
+Selected hairstyles show a 360° preview in recommendations, the catalogue, and saved looks. A preview is a six-angle AI-generated reference of a model, not a personalised try-on or a continuous 3D render. The viewer supports mouse/touch dragging, the angle slider and accessible buttons. Images load on demand and can reopen offline once saved in the app cache.
+
+To add another cut, save a WebP contact sheet in `static/spins/<hairstyle-slug>.webp` with six equal square tiles in a 3×2 layout: front, left front, left rear, back, right rear, right front in reading order. Register the slug in `SPIN_STYLES` in `studio/views.py`. Check the views before publishing; do not reuse another cut's images.

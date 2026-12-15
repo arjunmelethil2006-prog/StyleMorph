@@ -90,3 +90,18 @@ class StudioTests(TestCase):
         self.assertEqual(r.json()["places"][0]["name"],"Many reviews")
         self.assertEqual(sent["includedTypes"],["barber_shop"])
         self.assertEqual(r.headers["Cache-Control"],"no-store")
+
+    def test_spin_metadata_and_assets_are_paired(self):
+        from django.contrib.staticfiles import finders
+        from .views import SPIN_STYLES
+        styles = self.request_match(self.values).json()["styles"]
+        self.assertEqual({row["slug"] for row in styles if row["spin"]}, SPIN_STYLES)
+        self.assertTrue(styles[0]["spin"])
+        for slug in SPIN_STYLES:
+            path = finders.find(f"spins/{slug}.webp")
+            self.assertIsNotNone(path, slug)
+            with open(path,"rb") as asset:
+                self.assertEqual(asset.read(4), b"RIFF")
+                asset.read(4)
+                self.assertEqual(asset.read(4), b"WEBP")
+        self.assertContains(self.client.get("/"), 'id="spin-viewer"')

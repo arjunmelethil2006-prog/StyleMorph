@@ -1,7 +1,9 @@
+import {connectSpin} from "./spin.mjs?v=5";
 import {estimate,outline} from "./geometry.mjs?v=4";
 import {rankStyles} from "./rank.mjs?v=4";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);
 const styleRules=JSON.parse($("#style-rules").textContent);
+const showSpin=connectSpin($("#spin-viewer"),"/static/spins/");
 const bySlug=new Map(initial.map(x=>[x.slug,x]));
 const media="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
 const modelAsset="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -34,17 +36,33 @@ function card(style){
   body.append(pill,el("h3",null,style.name),el("p",null,style.headline));
   if(style.reasons?.length)body.append(el("small","reason","Matches "+style.reasons.join(" · ").toLowerCase()));
   if(style.fit===0)body.append(el("small","reason","No matches for the selected preferences."));
-  body.append(button("Barber guide →","btn outline guide-link",()=>showGuide(style)));
+  const actions=el("div","look-links");
+  if(style.spin){
+    const preview=button("360° preview","btn gold guide-link",()=>showSpin(style));
+    preview.setAttribute("aria-label","360° preview of "+style.name);
+    actions.append(preview);
+  }
+  actions.append(button("Barber guide →","btn outline guide-link",()=>showGuide(style)));
+  body.append(actions);
   article.append(art,body);return article;
 }
-const search=$("#style-search"), category=$("#style-category");
+const search=$("#style-search"), category=$("#style-category"), spinOnly=$("#spin-only");
+const spinFeature=$("#spin-feature");
+spinFeature.hidden=false;
+spinFeature.addEventListener("click",()=>{
+  current=initial;search.value="";category.value="";spinOnly.checked=true;limit=12;
+  $("#catalogue-title").textContent="360° hairstyle previews";
+  $("#catalogue-note").textContent="Open a cut to see six reference angles.";
+  $("#reset-catalogue").hidden=false;
+  updateCards();
+});
 for(const name of [...new Set(initial.map(s=>s.category))].sort()){
   const option=el("option",null,name);option.value=name;category.append(option);
 }
 $("#catalogue-filters").hidden=false;
 function updateCards(){
   const q=search.value.trim().toLowerCase();
-  const shown=current.filter(s=>(!category.value||s.category===category.value)&&
+  const shown=current.filter(s=>(!spinOnly.checked||s.spin)&&(!category.value||s.category===category.value)&&
     (!q||(s.name+" "+s.category).toLowerCase().includes(q)));
   const visible=shown.slice(0,limit);
   $("#catalogue").replaceChildren(...visible.map(card));
@@ -53,7 +71,7 @@ function updateCards(){
   $("#saved-cards").replaceChildren(...[...saved].map(id=>card(bySlug.get(id))));
   $("#saved-note").textContent=saved.size?saved.size+" saved locally on this device.":"Tap a heart to keep a style on this device.";
 }
-for(const element of [search,category])element.addEventListener("input",()=>{limit=12;updateCards();});
+for(const element of [search,category,spinOnly])element.addEventListener("input",()=>{limit=12;updateCards();});
 $("#more-styles").addEventListener("click",()=>{limit+=12;updateCards();});
 function guideRows(style){return [["Top length & texture",style.top],["Sides & neckline",style.sides],
   ["Finish & styling",style.finish],["What to ask for",style.note]].filter(row=>row[1]);}
@@ -95,19 +113,20 @@ $("#preferences").addEventListener("submit",e=>{
     quickResults.hidden=true;viewMatches.hidden=true;
     return;
   }
-  current=ranked;search.value="";category.value="";limit=12;
+  current=ranked;search.value="";category.value="";spinOnly.checked=false;limit=12;
   $("#catalogue-title").textContent="Your recommended hairstyles";
   $("#catalogue-note").textContent="Ranked by the preferences you selected.";
   $("#reset-catalogue").hidden=false;updateCards();
   quickResults.replaceChildren(...ranked.slice(0,3).map(style=>{
     const li=el("li");li.append(button(style.name+" · "+style.fit+"% fit","btn outline guide-link",()=>showGuide(style)));
+    if(style.spin){const preview=button("360° preview","btn gold guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(preview);}
     return li;
   }));
   quickResults.hidden=false;viewMatches.hidden=false;
-  recommendStatus.textContent="Top matches for your selections. Tap a style for its barber guide.";
+  recommendStatus.textContent="Top matches for your selections. Open a 360° preview where available, or tap the style name for its barber guide.";
 });
 $("#reset-catalogue").addEventListener("click",()=>{
-  current=initial;search.value="";category.value="";limit=12;quickResults.hidden=true;viewMatches.hidden=true;recommendStatus.textContent="Choose at least one preference to get matches. A photo is optional.";$("#catalogue-title").textContent="Explore hairstyles";
+  current=initial;search.value="";category.value="";spinOnly.checked=false;limit=12;quickResults.hidden=true;viewMatches.hidden=true;recommendStatus.textContent="Choose at least one preference to get matches. A photo is optional.";$("#catalogue-title").textContent="Explore hairstyles";
   $("#catalogue-note").textContent=allCount;
   $("#reset-catalogue").hidden=true;updateCards();
 });
@@ -289,7 +308,8 @@ find.addEventListener("click",()=>{
             link.href=p.map_url;link.target="_blank";link.rel="noopener noreferrer";
             const stats=p.rating===null?"Not yet rated":"★ "+p.rating+" ("+p.reviews+" ratings)";
             li.append(link,el("small",null,stats+" · "+p.km+" km straight-line"),el("small",null,p.address));
-            return li;
+            if(style.spin){const preview=button("360° preview","btn gold guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(preview);}
+    return li;
           }));
           places.hidden=false;barberStatus.textContent="Nearby barber recommendations are ready.";
         }else{barberStatus.textContent=result.note||"No ranked results here. Open Google Maps to widen the search.";}
