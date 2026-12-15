@@ -1,5 +1,5 @@
 import {connectSpin} from "./spin.mjs?v=5";
-import {connectTryOn} from "./tryon.mjs?v=6";
+import {connectTryOn} from "./tryon.mjs?v=7";
 import {estimate,outline} from "./geometry.mjs?v=4";
 import {rankStyles} from "./rank.mjs?v=4";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);

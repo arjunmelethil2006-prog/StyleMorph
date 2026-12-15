@@ -111,5 +111,11 @@ class StudioTests(TestCase):
         self.assertContains(r, 'id="try-viewer"')
         self.assertContains(r, 'id="try-photo"')
         self.assertContains(r, "Your photo stays in this tab.")
-        self.assertContains(self.client.get(reverse("sw")), "/static/tryon.mjs?v=6")
+        self.assertContains(r, "Match lighting")
+        self.assertContains(r, "Set hairline")
+        from django.contrib.staticfiles import finders
+        from .views import SPIN_STYLES
+        for slug in SPIN_STYLES:
+            self.assertIsNotNone(finders.find(f"try-cuts/{slug}.webp"),slug)
+        self.assertContains(self.client.get(reverse("sw")), "/static/tryon.mjs?v=7")
         self.assertEqual(self.client.post("/", data={"photo":"example"}).status_code,403)

@@ -46,3 +46,6 @@
 #try-original[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 @media(max-width:480px){#try-viewer .guide-content{padding:15px}}
 @media print{#try-viewer{display:none!important}}
+
+#try-canvas.placing{cursor:crosshair;outline:2px solid var(--gold);outline-offset:2px}
+#try-place[aria-pressed=true],#try-light[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}

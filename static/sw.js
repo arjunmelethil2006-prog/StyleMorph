@@ -1,5 +1,5 @@
-const CACHE="stylemorph-shell-v6";
-const ASSETS=["/","/manifest.webmanifest","/static/style.css?v=6","/static/studio.mjs?v=6","/static/tryon.mjs?v=6","/static/spin.mjs?v=5","/static/geometry.mjs?v=4","/static/rank.mjs?v=4",
+const CACHE="stylemorph-shell-v7";
+const ASSETS=["/","/manifest.webmanifest","/static/style.css?v=7","/static/studio.mjs?v=7","/static/tryon.mjs?v=7","/static/try-fit.mjs?v=7","/static/spin.mjs?v=5","/static/geometry.mjs?v=4","/static/rank.mjs?v=4",
   "/static/vendor/bootstrap.min.css","/static/icon-192.png","/static/icon-512.png",
   ...["hero","textured-quiff","french-crop","low-taper","side-part","crew-cut","curly-taper","brush-back","curtains"].map(x=>"/static/looks/"+x+".svg")];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
@@ -15,7 +15,7 @@ self.addEventListener("fetch",event=>{
       return response;
     }).catch(()=>caches.match("/")));return;
   }
-  if(/^\/static\/spins\/[a-z0-9-]+\.webp$/.test(url.pathname)){
+  if(/^\/static\/(?:spins|try-cuts)\/[a-z0-9-]+\.webp$/.test(url.pathname)){
     event.respondWith(caches.open(CACHE).then(async cache=>{
       const cached=await cache.match(event.request);
       if(cached)return cached;
