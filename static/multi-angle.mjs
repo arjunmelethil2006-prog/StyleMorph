@@ -10,7 +10,10 @@ export function strokePoints(a,b,step) {
 }
 const SIZE=640, TILE=384;
 const labels={"front":"Front","left-front":"Left front","right-front":"Right front","back":"Back","left-rear":"Left rear","right-rear":"Right rear"};
-const freshFit=name=>({x:.5,y:["front","left-front","right-front"].includes(name)?.29:.34,width:.47,tilt:0});
+export function freshFit(name) {
+  const base=ASSETS["crew-cut"][name]||ASSETS["crew-cut"].front;
+  return {x:base.x/TILE,y:base.y/TILE,width:base.width/TILE,tilt:0};
+}
 const makeCanvas=(w=SIZE,h=w)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
 
 function connect() {
