@@ -1,9 +1,10 @@
-import {estimate,outline} from "./geometry.mjs";
+import {estimate,outline} from "./geometry.mjs?v=3";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);
 const bySlug=new Map(initial.map(x=>[x.slug,x]));
 const media="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
 const modelAsset="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-let detector, stream, cameraVersion=0, scanVersion=0, selected=null, current=initial, installEvent, saved;
+let detector, stream, cameraVersion=0, scanVersion=0, selected=null, current=initial, installEvent, saved, limit=12;
+const allCount=initial.length+" styles, each with a barber brief.";
 try { saved=new Set(JSON.parse(localStorage.getItem("stylemorph-saved")||"[]").filter(id=>bySlug.has(id))); }
 catch { saved=new Set(); }
 const el=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
@@ -19,33 +20,50 @@ function toggleSave(style){
 }
 function card(style){
   const article=el("article","look"), art=el("div","look-art"), image=el("img");
-  image.src="/static/looks/"+style.slug+".svg"; image.alt="Illustration of "+style.name.toLowerCase(); image.loading="lazy";image.width=600;image.height=610;
+  if(style.illustrated)image.src="/static/looks/"+style.slug+".svg"; image.alt="Illustration of "+style.name.toLowerCase(); image.loading="lazy";image.width=600;image.height=610;
   const heart=button(saved.has(style.slug)?"♥":"♡","heart",e=>{const inSaved=e.currentTarget.closest("#saved-cards");toggleSave(style);const host=inSaved?"#saved-cards":"#catalogue";(document.querySelector(host+' [data-style="'+style.slug+'"]')||$("#saved")).focus();});
   heart.dataset.style=style.slug; heart.setAttribute("aria-label","Save "+style.name);heart.setAttribute("aria-pressed",String(saved.has(style.slug)));
-  art.append(image,heart);
+  if(style.illustrated) art.append(image);
+  else {const blank=el("div","style-placeholder");blank.setAttribute("aria-hidden","true");blank.append(el("span",null,"✂"),el("small",null,style.category));art.append(blank);}
+  art.append(heart);
   const body=el("div","look-body"), pill=el("div","pills");
   if(style.fit!==undefined&&style.fit!==null) pill.append(el("span","fit",style.fit+"% fit estimate"));
-  pill.append(el("span","pill",style.upkeep==="low"?"Low upkeep":"Some styling"));
+  pill.append(el("span","pill",({low:"Low upkeep",medium:"Some styling",high:"More styling"})[style.upkeep]||"Styling varies"));
   body.append(pill,el("h3",null,style.name),el("p",null,style.headline));
   if(style.reasons?.length)body.append(el("small","reason","Matches "+style.reasons.join(" · ").toLowerCase()));
   if(style.fit===0)body.append(el("small","reason","No matches for the selected preferences."));
   body.append(button("Barber guide →","btn outline guide-link",()=>showGuide(style)));
   article.append(art,body);return article;
 }
+const search=$("#style-search"), category=$("#style-category");
+for(const name of [...new Set(initial.map(s=>s.category))].sort()){
+  const option=el("option",null,name);option.value=name;category.append(option);
+}
+$("#catalogue-filters").hidden=false;
 function updateCards(){
-  $("#catalogue").replaceChildren(...current.map(card));
+  const q=search.value.trim().toLowerCase();
+  const shown=current.filter(s=>(!category.value||s.category===category.value)&&
+    (!q||(s.name+" "+s.category).toLowerCase().includes(q)));
+  const visible=shown.slice(0,limit);
+  $("#catalogue").replaceChildren(...visible.map(card));
+  $("#match-count").textContent=shown.length?"Showing "+visible.length+" of "+shown.length+" styles.":"No styles match. Try another search or category.";
+  $("#more-styles").hidden=shown.length<=limit;
   $("#saved-cards").replaceChildren(...[...saved].map(id=>card(bySlug.get(id))));
   $("#saved-note").textContent=saved.size?saved.size+" saved locally on this device.":"Tap a heart to keep a style on this device.";
 }
+for(const element of [search,category])element.addEventListener("input",()=>{limit=12;updateCards();});
+$("#more-styles").addEventListener("click",()=>{limit+=12;updateCards();});
+function guideRows(style){return [["Top length & texture",style.top],["Sides & neckline",style.sides],
+  ["Finish & styling",style.finish],["What to ask for",style.note]].filter(row=>row[1]);}
 function showGuide(style){
   selected=style;
   $("#guide-title").textContent=style.name; $("#guide-desc").textContent=style.headline;
-  $("#guide-details").replaceChildren(...[["Top length & texture",style.top],["Sides & neckline",style.sides],["Finish & styling",style.finish]].map(([k,v])=>{
+  $("#guide-details").replaceChildren(...guideRows(style).map(([k,v])=>{
     const row=el("div","guide-row");row.append(el("dt",null,k),el("dd",null,v));return row;
   }));
   $("#share-status").textContent=""; $("#guide").showModal();
 }
-function guideText(){return [selected.name,"Top: "+selected.top,"Sides: "+selected.sides,"Finish: "+selected.finish,"Confirm guard and length with your barber."].join("\n");}
+function guideText(){return [selected.name,...guideRows(selected).map(([k,v])=>k+": "+v),"Confirm guard and length with your barber."].join("\n");}
 async function copy(){
   try {await navigator.clipboard.writeText(guideText());$("#share-status").textContent="Instructions copied.";}
   catch {
@@ -67,15 +85,15 @@ $("#preferences").addEventListener("submit",async e=>{
   try{
     const response=await fetch("/api/recommend/",{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":data.get("csrfmiddlewaretoken")},body:JSON.stringify(request)});
     if(!response.ok)throw Error("Could not rank styles. Reload online and try again.");
-    current=(await response.json()).styles;
+    current=(await response.json()).styles;search.value="";category.value="";limit=12;
     $("#catalogue-title").textContent="Your recommended hairstyles";$("#catalogue-note").textContent="Ranked by your selected face shape, hair texture, length and styling effort.";
     $("#reset-catalogue").hidden=false;updateCards();location.hash="explore";
   } catch(err) {$("#measurements").textContent=err.message==="Failed to fetch"?"You're offline. Your saved styles and guides still work.":err.message;}
   finally {submit.disabled=false;submit.textContent="Get recommendations →";}
 });
 $("#reset-catalogue").addEventListener("click",()=>{
-  current=initial;$("#catalogue-title").textContent="Explore hairstyles";
-  $("#catalogue-note").textContent="Eight cuts, each with simple instructions for your barber.";
+  current=initial;search.value="";category.value="";limit=12;$("#catalogue-title").textContent="Explore hairstyles";
+  $("#catalogue-note").textContent=allCount;
   $("#reset-catalogue").hidden=true;updateCards();
 });
 async function getDetector(){

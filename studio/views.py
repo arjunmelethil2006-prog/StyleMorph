@@ -11,11 +11,12 @@ from .models import Hairstyle
 SHAPES={"oval","round","square","oblong","heart","diamond","unsure"}
 TEXTURES={"straight","wavy","curly","coily","unsure"}
 LENGTHS={"short","medium","long","any"}
-UPKEEPS={"low","medium","any"}
+UPKEEPS={"low","medium","high","any"}
 
 def serial(style):
     return {"slug":style.slug,"name":style.name,"headline":style.headline,"top":style.top,
-        "sides":style.sides,"finish":style.finish,"upkeep":style.upkeep}
+        "sides":style.sides,"finish":style.finish,"upkeep":style.upkeep,
+        "category":style.category,"note":style.barber_note,"illustrated":style.position<8}
 
 @require_GET
 @ensure_csrf_cookie

@@ -15,7 +15,7 @@ class StudioTests(TestCase):
         return self.client.post(reverse("recommend"),json.dumps(values),content_type="application/json",**headers)
 
     def test_home_uses_database_catalogue(self):
-        self.assertEqual(Hairstyle.objects.count(),8)
+        self.assertEqual(Hairstyle.objects.count(),101)
         r=self.client.get("/")
         self.assertContains(r,"StyleMorph")
         self.assertContains(r,"Textured Quiff")

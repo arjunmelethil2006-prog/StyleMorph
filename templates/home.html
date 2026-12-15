@@ -6,8 +6,8 @@
 <link rel="manifest" href="{% url 'manifest' %}">
 <link rel="icon" href="{% static 'icon-192.png' %}"><link rel="apple-touch-icon" href="{% static 'icon-192.png' %}">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
-<link rel="stylesheet" href="{% static 'style.css' %}">
-<script type="module" src="{% static 'studio.mjs' %}"></script>
+<link rel="stylesheet" href="{% static 'style.css' %}?v=3">
+<script type="module" src="{% static 'studio.mjs' %}?v=3"></script>
 </head><body>
 <header class="top"><div class="wrap top-inner">
 <a class="logo" href="#" aria-label="StyleMorph AI home"><span class="logo-mark" aria-hidden="true">✂</span><span>StyleMorph <b>AI</b><small>Your personal grooming studio</small></span></a>
@@ -43,18 +43,19 @@
 <label>Face shape<select id="shape" name="shape"><option value="unsure">Not sure</option><option>Oval</option><option>Round</option><option>Square</option><option>Oblong</option><option>Heart</option><option>Diamond</option></select></label>
 <label>Hair texture<select name="texture"><option value="unsure">Not sure</option><option>Straight</option><option>Wavy</option><option>Curly</option><option>Coily</option></select></label>
 <label>Current top length<select name="length"><option value="any">Any</option><option>Short</option><option>Medium</option><option>Long</option></select></label>
-<label>Daily styling<select name="upkeep"><option value="any">Any</option><option value="low">Minimal</option><option value="medium">Some styling</option></select></label>
+<label>Daily styling<select name="upkeep"><option value="any">Any</option><option value="low">Minimal</option><option value="medium">Some styling</option><option value="high">More styling</option></select></label>
 </div>
 <button class="btn gold mb-3" type="submit">Get recommendations&nbsp; →</button>
 <p class="subtle mb-0">Fit scores compare your selections to the style guide. They aren't confidence scores or a rating of your appearance.</p>
 </form></div></div>
 </section>
 <section class="section" id="explore"><p class="overline">02 / THE STYLE EDIT</p>
-<div class="section-head"><div><h2 id="catalogue-title">Explore hairstyles</h2><p id="catalogue-note" class="subtle" role="status">Eight cuts, each with simple instructions for your barber.</p></div><button class="btn outline" id="reset-catalogue" type="button" hidden>Show all styles</button></div>
+<div class="section-head"><div><h2 id="catalogue-title">Explore hairstyles</h2><p id="catalogue-note" class="subtle" role="status">{{ styles|length }} styles, each with a barber brief.</p></div><button class="btn outline" id="reset-catalogue" type="button" hidden>Show all styles</button></div>
+<div id="catalogue-filters" class="barber-area catalogue-filters" hidden><label for="style-search">Search styles</label><div><input type="search" id="style-search" placeholder="e.g. Crew Cut, braids, fade"><select id="style-category" aria-label="Style category"><option value="">All categories</option></select></div><p id="match-count" class="subtle mb-0 mt-2" role="status"></p></div>
 <noscript><p>Enable JavaScript to analyse and save styles. The guides below still work without it.</p></noscript>
 <div class="looks" id="catalogue">
-{% for style in styles %}<article class="look"><div class="look-body"><h3>{{ style.name }}</h3><p>{{ style.headline }}</p><details><summary>Barber guide</summary><p>{{ style.top }} {{ style.sides }} {{ style.finish }}</p></details></div></article>{% endfor %}
-</div></section>
+{% for style in styles %}<article class="look"><div class="look-body"><h3>{{ style.name }}</h3><p>{{ style.headline }}</p><details><summary>Barber guide</summary><p>{{ style.top }} {{ style.sides }} {{ style.finish }} {{ style.note }}</p></details></div></article>{% endfor %}
+</div><button id="more-styles" class="btn outline mt-3" type="button" hidden>Show more styles</button></section>
 <section class="section saved-section" id="saved" tabindex="-1"><p class="overline">03 / YOUR SHORTLIST</p><h2>Saved looks</h2><p class="subtle" id="saved-note" role="status">Tap a heart to keep a style on this device.</p><div id="saved-cards" class="looks"></div></section>
 <section class="section saved-section" id="barbers" data-places="{% if places_enabled %}yes{% else %}no{% endif %}">
 <p class="overline">04 / THE LOCAL EDIT</p><h2>Find a barber near you</h2>

@@ -1,8 +1,8 @@
-const CACHE="stylemorph-shell-v2";
-const ASSETS=["/","/manifest.webmanifest","/static/style.css","/static/studio.mjs","/static/geometry.mjs",
+const CACHE="stylemorph-shell-v3";
+const ASSETS=["/","/manifest.webmanifest","/static/style.css?v=3","/static/studio.mjs?v=3","/static/geometry.mjs?v=3",
   "/static/vendor/bootstrap.min.css","/static/icon-192.png","/static/icon-512.png",
   ...["hero","textured-quiff","french-crop","low-taper","side-part","crew-cut","curly-taper","brush-back","curtains"].map(x=>"/static/looks/"+x+".svg")];
-self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(
   keys.filter(k=>k.startsWith("stylemorph-shell-")&&k!==CACHE).map(k=>caches.delete(k))
 )).then(()=>self.clients.claim())));
@@ -15,6 +15,6 @@ self.addEventListener("fetch",event=>{
       return response;
     }).catch(()=>caches.match("/")));return;
   }
-  if(url.pathname.startsWith("/static/") && ASSETS.includes(url.pathname))
+  if(url.pathname.startsWith("/static/") && ASSETS.includes(url.pathname+url.search))
     event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request)));
 });

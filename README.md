@@ -3,7 +3,7 @@ An installable, mobile-first men's hairstyle studio. The charcoal-and-gold desig
 
 ## What works
 - **Scanner:** pick a JPG, PNG or WebP, or use a camera. A pretrained MediaPipe model runs in the browser. A separate geometric rule estimates one of six face shapes and overlays key landmarks. Correct the estimate or skip the scan entirely.
-- **Recommendations:** Django queries the real hairstyle database and ranks eight cuts using your face shape, chosen hair texture, current hair length and maintenance preference. Fit estimates are compatibility scores, not model confidence or beauty scores. Hair type is selected manually, not inferred from a photo.
+- **Recommendations:** Django queries the real hairstyle database and ranks 101 cuts using your face shape, chosen hair texture, current hair length and maintenance preference. Fit estimates are compatibility scores, not model confidence or beauty scores. Hair type is selected manually, not inferred from a photo.
 - **Barber cards:** read top length, sides/taper and styling instructions; copy, share through your device, or print/save as a PDF. Save favourite cut IDs on this device.
 - **Installable PWA:** Chrome/Edge installation or Add to Home Screen on supported browsers. The shell, haircut catalogue and saved cards can open offline after one successful online visit. Load the scanner online; ranking calls Django and also needs the server.
 - **Privacy:** photos and facial landmarks stay in browser memory. The app has no upload endpoint. Requests to Django contain only four selections, not an image. Google/JsDelivr serve model files, not analysis results. No accounts or server-side photo history. There is no virtual try-on, 3D/360° rendering or salon booking in this version.
@@ -32,7 +32,7 @@ python manage.py test
 python manage.py makemigrations --check --dry-run
 node --test tests/geometry.test.mjs
 ```
-`studio/models.py` defines the catalogue; `studio/migrations/0002_catalog.py` seeds the initial data. To change deployed records, add a new data migration. `static/geometry.mjs` handles estimates and `static/studio.mjs` wires UI interactions. Increment the service worker cache version after changing cached assets. For accuracy, examine real landmark results under varied lighting and camera angles and keep the manual override; the geometry rules have not been validated on a representative labelled population.
+`studio/models.py` defines the catalogue; `studio/migrations/0002_catalog.py` seeds the initial data, and `0003_full_catalogue.py` brings in all 100 styles from the project CSV (`data/hairstyles.csv`), merging seven with their existing illustrated guides. The separate Soft Brush Back style is retained. Catalogue entries without art use a labelled placeholder. The catalogue is editorial data, not a model training set. To change deployed records, add a new data migration. `static/geometry.mjs` handles estimates and `static/studio.mjs` wires UI interactions. Increment the service worker cache version after changing cached assets. For accuracy, examine real landmark results under varied lighting and camera angles and keep the manual override; the geometry rules have not been validated on a representative labelled population.
 
 Third-party software: Bootstrap 5.3.8 (MIT, included license). Google MediaPipe Tasks Vision 0.10.21 and the published Face Landmarker model are loaded at runtime. See https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js.
 
