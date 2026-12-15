@@ -1,4 +1,4 @@
-const CACHE="stylemorph-shell-v1";
+const CACHE="stylemorph-shell-v2";
 const ASSETS=["/","/manifest.webmanifest","/static/style.css","/static/studio.mjs","/static/geometry.mjs",
   "/static/vendor/bootstrap.min.css","/static/icon-192.png","/static/icon-512.png",
   ...["hero","textured-quiff","french-crop","low-taper","side-part","crew-cut","curly-taper","brush-back","curtains"].map(x=>"/static/looks/"+x+".svg")];

@@ -86,6 +86,52 @@ async function getDetector(){
   })().catch(e=>{detector=null;throw e;});
   return detector;
 }
+const fallbackCDN="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15";
+let fallbackModel;
+function fallback(){
+  if(!fallbackModel) fallbackModel=(async()=>{
+    const api=await import(fallbackCDN+"/dist/face-api.esm.js");
+    await api.tf.setBackend("cpu");await api.tf.ready();
+    await Promise.all([api.nets.tinyFaceDetector.loadFromUri(fallbackCDN+"/model"),
+      api.nets.faceLandmark68TinyNet.loadFromUri(fallbackCDN+"/model")]);
+    return api;
+  })().catch(e=>{fallbackModel=null;throw e;});
+  return fallbackModel;
+}
+async function cpuEstimate(canvas){
+  const api=await fallback();
+  const faces=await api.detectAllFaces(canvas,new api.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.45}))
+    .withFaceLandmarks(true);
+  if(faces.length!==1)return {count:faces.length};
+  const {positions:p}=faces[0].landmarks;
+  const n=faces[0].detection.box;
+  const point=(x,y)=>({x:x/canvas.width,y:y/canvas.height});
+  const points=Array.from({length:478},()=>point(p[30].x,p[30].y));
+  for(const [to,from] of [[234,0],[454,16],[1,30],[152,8],[172,3],[397,13]])
+    points[to]=point(p[from].x,p[from].y);
+  const mid=(p[19].y+p[24].y)/2;
+  const foreheadY=Math.min(mid-1,Math.max(0,n.y));
+  const foreheadInset=Math.abs(p[0].x-p[16].x)*.06;
+  points[54]=point(p[0].x+foreheadInset,foreheadY);
+  points[284]=point(p[16].x-foreheadInset,foreheadY);
+  points[10]=point((p[19].x+p[24].x)/2,foreheadY);
+  return {count:1,points,landmarks:p.map(v=>point(v.x,v.y)),kind:"compatibility mode"};
+}
+function supportsWebGL(){
+  const probe=document.createElement("canvas");
+  try{return !!(probe.getContext("webgl2")||probe.getContext("webgl"));}
+  catch{return false;}
+}
+async function detectFace(canvas){
+  if(supportsWebGL()){
+    try{
+      const detector=await getDetector(),faces=detector.detect(canvas).faceLandmarks;
+      if(faces.length!==1)return {count:faces.length};
+      const points=faces[0];return {count:1,points,landmarks:[...outline.filter((_,i)=>i%3===0),1,33,263,61,291].map(i=>points[i]),mesh:outline.map(i=>points[i])};
+    } catch {}
+  }
+  return cpuEstimate(canvas);
+}
 const canvas=$("#scanCanvas"), ctx=canvas.getContext("2d");
 const status=$("#scan-status"), placeholder=$("#placeholder");
 const preview=$("#camera-preview");
@@ -122,22 +168,22 @@ async function scan(file){
   canvas.hidden=false;placeholder.hidden=true;$("#clear-photo").hidden=false;
   status.textContent="Loading the scanner and checking your photo…";
   let result;
-  try {const landmarker=await getDetector();if(!live())return;result=landmarker.detect(canvas);}
+  try {result=await detectFace(canvas);if(!live())return;}
   catch {if(live())status.textContent="The scanner couldn't load or run. Pick your face shape manually, or try again online.";return;}
-  const faces=result.faceLandmarks;
-  if(faces.length!==1){status.textContent=faces.length?"Use a photo with only one face.":"No face found. Try a brighter, straight-on photo.";return;}
-  const points=faces[0];
+  if(result.count!==1){status.textContent=result.count?"Use a photo with only one face.":"No face found. Try a brighter, straight-on photo.";return;}
   try{
-    const {shape,height,forehead,jaw}=estimate(points,canvas.width,canvas.height);
-    ctx.strokeStyle="#f3ce85";ctx.lineWidth=Math.max(2,canvas.width/240);ctx.beginPath();
-    for(const [i,id] of outline.entries()){const p=points[id],x=p.x*canvas.width,y=p.y*canvas.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-    ctx.stroke();
-    for(const id of [...outline.filter((_,i)=>i%3===0),1,33,263,61,291]){
-      const p=points[id];ctx.beginPath();ctx.fillStyle="#fff3d7";ctx.arc(p.x*canvas.width,p.y*canvas.height,Math.max(2,canvas.width/170),0,2*Math.PI);ctx.fill();
+    const {shape,height,forehead,jaw}=estimate(result.points,canvas.width,canvas.height);
+    if(result.mesh){
+      ctx.strokeStyle="#f3ce85";ctx.lineWidth=Math.max(2,canvas.width/240);ctx.beginPath();
+      for(const [i,p] of result.mesh.entries()){const x=p.x*canvas.width,y=p.y*canvas.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+      ctx.stroke();
+    }
+    for(const p of result.landmarks){
+      ctx.beginPath();ctx.fillStyle="#fff3d7";ctx.arc(p.x*canvas.width,p.y*canvas.height,Math.max(1.3,canvas.width/(result.mesh?170:240)),0,2*Math.PI);ctx.fill();
     }
     $("#shape").value=title(shape);$("#result").textContent="Estimated: "+title(shape);
     $("#measurements").textContent="Length / width "+height.toFixed(2)+" · Forehead / width "+forehead.toFixed(2)+" · Jaw / width "+jaw.toFixed(2)+".";
-    status.textContent="Scan complete. Confirm the estimate and select your hair texture.";
+    status.textContent=(result.kind?"Scan complete in compatibility mode. ":"Scan complete. ")+"Confirm the estimate and select your hair texture.";
   }catch(e){status.textContent=e.message+" You can select a shape manually instead.";}
 }
 for(const id of ["photo","camera"])$("#"+id).addEventListener("change",e=>{scan(e.target.files[0]);e.target.value="";});
@@ -175,3 +221,51 @@ $("#install").addEventListener("click",async()=>{
 });
 if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
 updateCards();
+
+const mapLink=$("#maps-result"), barberStatus=$("#barber-status"), areas=$("#barber-area"),
+  find=$("#find-barbers"), places=$("#places-results"), placesList=$("#places-list");
+let barberRequest=0;
+function mapsFor(query){return "https://www.google.com/maps/search/?"+new URLSearchParams({api:"1",query});}
+function mapsResult(url,text){mapLink.href=url;mapLink.textContent=text;}
+areas.addEventListener("submit",e=>{
+  e.preventDefault();const area=$("#area-input").value.trim();if(!area)return;
+  ++barberRequest;find.disabled=false;places.hidden=true;
+  mapsResult(mapsFor("barber shops near "+area),"See barber reviews near "+area+" ↗");
+  barberStatus.textContent="Search ready. Open Google Maps to compare nearby shops.";
+});
+find.addEventListener("click",()=>{
+  if(!navigator.geolocation){barberStatus.textContent="Location isn't available in this browser. Enter your area instead.";return;}
+  const current=++barberRequest; find.disabled=true; places.hidden=true;
+  barberStatus.textContent="Waiting for location permission…";
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    if(current!==barberRequest)return;
+    const lat=+pos.coords.latitude.toFixed(3),lng=+pos.coords.longitude.toFixed(3);
+    mapsResult(mapsFor("barber shops near "+lat+","+lng),"See barber reviews near me ↗");
+    barberStatus.textContent="Search ready. Open Google Maps for nearby ratings, reviews and directions.";
+    if($("#barbers").dataset.places==="yes"){
+      try{
+        barberStatus.textContent="Checking nearby ratings…";
+        const token=$("#preferences input[name='csrfmiddlewaretoken']").value;
+        const response=await fetch("/api/barbers/",{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":token},body:JSON.stringify({lat,lng})});
+        if(!response.ok)throw Error();
+        const result=await response.json();
+        if(current!==barberRequest)return;
+        if(result.mode==="ranked" && result.places.length){
+          placesList.replaceChildren(...result.places.map(p=>{
+            const li=el("li"), link=el("a",null,p.name);
+            link.href=p.map_url;link.target="_blank";link.rel="noopener noreferrer";
+            const stats=p.rating===null?"Not yet rated":"★ "+p.rating+" ("+p.reviews+" ratings)";
+            li.append(link,el("small",null,stats+" · "+p.km+" km straight-line"),el("small",null,p.address));
+            return li;
+          }));
+          places.hidden=false;barberStatus.textContent="Nearby barber recommendations are ready.";
+        }else{barberStatus.textContent=result.note||"No ranked results here. Open Google Maps to widen the search.";}
+      }catch{if(current===barberRequest)barberStatus.textContent="Live ratings are unavailable. Open Google Maps instead.";}
+    }
+    if(current===barberRequest)find.disabled=false;
+  },()=>{
+    if(current!==barberRequest)return;
+    barberStatus.textContent="Couldn't get your location. Enter your area to find barbers.";
+    find.disabled=false;
+  },{enableHighAccuracy:false,timeout:10000,maximumAge:0});
+});

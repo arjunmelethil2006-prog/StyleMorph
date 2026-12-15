@@ -55,3 +55,38 @@ class StudioTests(TestCase):
         self.assertEqual(self.client.get(reverse("health")).json()["status"],"ok")
         Hairstyle.objects.all().delete()
         self.assertEqual(self.client.get(reverse("health")).status_code,503)
+
+    def test_barber_link_without_key(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ",{},clear=True):
+            r=self.client.post("/api/barbers/",json.dumps({"lat":10.89238,"lng":76.01234}),
+                content_type="application/json",HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(r.json()["mode"],"maps")
+        self.assertIn("10.892%2C76.012",r.json()["map_url"])
+
+    def test_barbers_reject_invalid_coords(self):
+        r=self.client.post("/api/barbers/",json.dumps({"lat":91,"lng":76}),
+            content_type="application/json",HTTP_X_CSRFTOKEN=self.token)
+        self.assertEqual(r.status_code,400)
+        self.assertEqual(self.client.get("/api/barbers/").status_code,405)
+
+    def test_ranked_google_response_with_mocked_provider(self):
+        from unittest.mock import patch
+        from io import BytesIO
+        from django.core.cache import cache
+        cache.clear()
+        answer={"places":[
+            {"id":"x","displayName":{"text":"One review"},"location":{"latitude":10.9,"longitude":76},
+             "rating":5,"userRatingCount":1},
+            {"id":"y","displayName":{"text":"Many reviews"},"location":{"latitude":10.91,"longitude":76.01},
+             "rating":4.8,"userRatingCount":80}
+        ]}
+        with patch.dict("os.environ",{"GOOGLE_PLACES_API_KEY":"fake-key-for-mock"}), patch(
+          "studio.barbers.urlopen",return_value=BytesIO(json.dumps(answer).encode())) as fake:
+            r=self.client.post("/api/barbers/",json.dumps({"lat":10.9,"lng":76}),
+                content_type="application/json",HTTP_X_CSRFTOKEN=self.token)
+            sent=json.loads(fake.call_args.args[0].data)
+        self.assertEqual(r.json()["mode"],"ranked")
+        self.assertEqual(r.json()["places"][0]["name"],"Many reviews")
+        self.assertEqual(sent["includedTypes"],["barber_shop"])
+        self.assertEqual(r.headers["Cache-Control"],"no-store")

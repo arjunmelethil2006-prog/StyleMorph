@@ -1,5 +1,5 @@
 import json
-from pathlib import Path
+import os
 from django.conf import settings
 from django.http import JsonResponse, HttpResponse
 from django.db import connection, DatabaseError
@@ -20,7 +20,8 @@ def serial(style):
 @require_GET
 @ensure_csrf_cookie
 def home(request):
-    return render(request,"home.html",{"styles":[serial(s) for s in Hairstyle.objects.all()]})
+    return render(request,"home.html",{"styles":[serial(s) for s in Hairstyle.objects.all()],
+        "places_enabled":bool(os.environ.get("GOOGLE_PLACES_API_KEY"))})
 
 @require_POST
 def recommend(request):
