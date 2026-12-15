@@ -1,0 +1,63 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101012"><link rel="manifest" href="/manifest.webmanifest">
+<title>Multi-angle try-on · StyleMorph AI</title>
+<link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'style.css' %}?v=7">
+<link rel="stylesheet" href="{% static 'multi-angle.css' %}?v=1">
+<script type="module" src="{% static 'multi-angle.mjs' %}?v=1"></script></head>
+<body><header class="top"><div class="wrap top-inner"><a class="logo" href="/">✂ StyleMorph <b>AI</b></a><a href="/#scan">Face scanner ↗</a></div></header>
+<main class="wrap multi-page">
+<header class="multi-hero"><p class="overline">FREE · ON-DEVICE HAIRCUT STUDIO</p><h1>Try a cut from your own angles</h1>
+<p class="subtle">Use three to six real photos of the same person, with the whole head visible. Add a back photo for a real view of the neckline. Nothing is uploaded.</p></header>
+<div class="multi-layout">
+<section class="panel multi-editor" aria-label="Edit photo">
+<div class="multi-top">
+<label for="multi-cut">Haircut reference</label><select id="multi-cut">{% for cut in styles %}<option value="{{ cut.slug }}">{{ cut.name }}</option>{% endfor %}</select>
+</div>
+<div class="multi-tabs" aria-label="Photo angle">
+{% for key,label in angles %}<button type="button" class="btn outline" data-view="{{ key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}
+</div>
+<div class="multi-upload">
+<label class="btn gold" for="multi-file" id="multi-pick-label">Choose front photo</label>
+<input id="multi-file" type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp">
+<button class="btn outline" id="multi-remove" type="button" hidden>Remove photo</button>
+</div>
+<p id="multi-status" class="subtle multi-status" role="status">Choose your front photo to begin.</p>
+<div class="multi-stage">
+<div id="multi-empty"><span aria-hidden="true">◎</span><p>No photo for this angle.</p></div>
+<canvas id="multi-canvas" width="640" height="640" aria-label="Edited haircut preview" role="img" hidden></canvas>
+</div>
+<div class="multi-after" id="multi-toolbar" hidden>
+<button class="btn outline" id="multi-original" type="button" aria-pressed="false">Show original</button>
+<button class="btn outline" id="multi-save" type="button">Save this angle</button>
+</div>
+</section>
+<aside class="panel multi-controls" aria-label="Fit and cleanup controls">
+<p class="overline">HAIRLINE &amp; CLEANUP</p><h2>Fit the cut</h2>
+<p class="subtle">Tap <strong>Place hairline</strong>, then tap the center of the hairline or neckline in your photo. Adjust the fit if needed.</p>
+<fieldset id="multi-fit" disabled>
+<button class="btn outline" id="multi-anchor" type="button" aria-pressed="false">Place hairline</button>
+<div class="multi-ranges">
+<label>Move sideways<input data-prop="x" type="range" min="2" max="98" value="50"></label>
+<label>Move up or down<input data-prop="y" type="range" min="2" max="98" value="27"></label>
+<label>Hair size<input data-prop="width" type="range" min="10" max="125" value="44"></label>
+<label>Tilt<input data-prop="tilt" type="range" min="-30" max="30" value="0"></label>
+</div>
+<button class="btn outline" id="multi-reset" type="button">Reset fit</button>
+</fieldset>
+<hr><h2>Remove visible old hair</h2>
+<p class="subtle">Pick a clean patch of background (or nearby scalp where appropriate). Brush over the old hair sticking out. Use small strokes for a cleaner edge.</p>
+<fieldset id="multi-cleanup" disabled>
+<div class="multi-after">
+<button class="btn outline" id="multi-sample" type="button" aria-pressed="false">Pick clean pixels</button>
+<button class="btn outline" id="multi-brush" type="button" aria-pressed="false" disabled>Cleanup brush</button>
+<button class="btn outline" id="multi-undo" type="button" disabled>Undo cleanup</button>
+</div>
+<label class="multi-brush-size">Brush size<input id="multi-radius" type="range" min="8" max="56" value="22"></label>
+</fieldset>
+<hr><p class="subtle" id="multi-count" role="status">0 of 6 angles added.</p>
+<button class="btn gold" id="multi-sheet" type="button" disabled>Save angle sheet</button>
+<p class="subtle multi-note">This is an editable photo preview, not a 3D reconstruction. The cleanup brush works best against a plain background.</p>
+</aside>
+</div></main></body></html>

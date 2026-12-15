@@ -1,0 +1,25 @@
+.multi-page{padding:28px 0 3rem}
+.multi-hero{max-width:64ch;margin-bottom:15px}
+.multi-hero h1{font-size:clamp(2rem,6vw,4rem);font-weight:850;line-height:1.03}
+.multi-layout{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:12px;align-items:start}
+.multi-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;font-weight:720}
+.multi-top select{min-width:min(100%,190px);padding:8px;border:1px solid var(--border);border-radius:8px;background:#111;color:var(--ink);color-scheme:dark}
+.multi-tabs,.multi-upload,.multi-after{display:flex;flex-wrap:wrap;gap:6px}
+.multi-tabs .btn,.multi-controls .btn,.multi-after .btn{font-size:.8rem;padding:8px 10px}
+.multi-upload{margin-top:11px}.multi-upload label{cursor:pointer}
+.multi-upload label:has(+input:focus-visible){outline:3px solid var(--gold);outline-offset:3px}
+.multi-status{min-height:1.25em;margin:9px 0;font-size:.85rem}
+.multi-stage{max-width:575px;margin:auto;display:grid;place-items:center}
+#multi-canvas{width:100%;max-width:575px;max-height:none;aspect-ratio:1;background:#191719;touch-action:none;border:1px solid var(--border);border-radius:11px;display:block}
+#multi-canvas.active-tool{cursor:crosshair;outline:2px solid var(--gold);outline-offset:2px}
+#multi-empty{min-height:240px;width:100%;display:grid;place-content:center;text-align:center;border:1px dashed #77654c;border-radius:11px;color:var(--muted)}
+#multi-empty span{color:var(--gold);font-size:38px}
+.multi-after{margin-top:9px}
+.multi-controls h2{font-size:1.3rem}.multi-controls p{font-size:.86rem}
+.multi-ranges{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin:9px 0}
+.multi-ranges label,.multi-brush-size{font-size:.78rem;color:var(--muted);min-width:0}
+.multi-ranges input,.multi-brush-size input{display:block;width:100%;height:25px;accent-color:var(--gold)}
+.multi-brush-size{display:block;margin-top:12px}
+.multi-note{margin:10px 0 0}
+.multi-page [aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#342a20}
+@media(max-width:760px){.multi-layout{grid-template-columns:1fr}.multi-top{align-items:flex-start}.multi-controls{padding:15px}}

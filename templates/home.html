@@ -19,7 +19,7 @@
 <div class="hero-copy"><p class="overline"><span>✦</span> AI-POWERED GROOMING STUDIO</p>
 <h1 id="hero-title">Discover your<br><em>next look.</em></h1>
 <p class="lead">Find haircuts that work with your face shape, hair texture and routine. Take a clear brief to your barber.</p>
-<div class="actions"><a class="btn gold" href="#scan">Start face analysis&nbsp; ↗</a><a class="btn outline" href="#explore">Explore hairstyles</a></div>
+<div class="actions"><a class="btn gold" href="#scan">Start face analysis&nbsp; ↗</a><a class="btn outline" href="{% url "multi_angle_tryon" %}">Multi-angle try-on</a></div>
 <div class="hero-foot"><span>◇ On-device scan</span><span>◇ Personalised looks</span><span>◇ Barber ready</span></div></div>
 <div class="hero-media"><img src="{% static 'looks/hero.svg' %}" alt="" width="600" height="610" fetchpriority="high"><span class="hero-caption">01 &nbsp; / &nbsp; THE TEXTURED EDIT</span></div>
 </section>
@@ -108,6 +108,7 @@
 <div class="try-actions"><label class="btn gold" for="try-photo">Choose a selfie</label>
 <input id="try-photo" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
 <button class="btn outline" id="try-reference" type="button">360° reference</button>
+<a class="btn outline" href="{% url "multi_angle_tryon" %}">Try my own angles</a>
 <button class="btn outline" id="try-remove" type="button" hidden>Remove photo</button></div>
 <p class="subtle try-status" id="try-status" role="status"></p>
 <div id="try-placeholder" class="try-placeholder"><span aria-hidden="true">◎</span> Use a well-lit selfie with the top of your head visible.</div>

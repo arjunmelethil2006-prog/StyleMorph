@@ -1,5 +1,5 @@
-const CACHE="stylemorph-shell-v7";
-const ASSETS=["/","/manifest.webmanifest","/static/style.css?v=7","/static/studio.mjs?v=7","/static/tryon.mjs?v=7","/static/try-fit.mjs?v=7","/static/spin.mjs?v=5","/static/geometry.mjs?v=4","/static/rank.mjs?v=4",
+const CACHE="stylemorph-shell-v8";
+const ASSETS=["/","/multi-angle/","/static/multi-angle.mjs?v=1","/static/multi-assets.mjs?v=1","/static/multi-angle.css?v=1","/manifest.webmanifest","/static/style.css?v=7","/static/studio.mjs?v=7","/static/tryon.mjs?v=7","/static/try-fit.mjs?v=7","/static/spin.mjs?v=5","/static/geometry.mjs?v=4","/static/rank.mjs?v=4",
   "/static/vendor/bootstrap.min.css","/static/icon-192.png","/static/icon-512.png",
   ...["hero","textured-quiff","french-crop","low-taper","side-part","crew-cut","curly-taper","brush-back","curtains"].map(x=>"/static/looks/"+x+".svg")];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
@@ -9,13 +9,13 @@ self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=
 self.addEventListener("fetch",event=>{
   const url=new URL(event.request.url);
   if(event.request.method!=="GET"||url.origin!==location.origin)return;
-  if(event.request.mode==="navigate"&&url.pathname==="/"){
+  if(event.request.mode==="navigate"&&["/","/multi-angle/"].includes(url.pathname)){
     event.respondWith(fetch(event.request).then(response=>{
-      if(response.ok){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put("/",copy)));}
+      if(response.ok){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(url.pathname,copy)));}
       return response;
-    }).catch(()=>caches.match("/")));return;
+    }).catch(()=>caches.match(url.pathname)));return;
   }
-  if(/^\/static\/(?:spins|try-cuts)\/[a-z0-9-]+\.webp$/.test(url.pathname)){
+  if(/^\/static\/(?:spins|try-cuts|multi-cuts)\/[a-z0-9-]+\.webp$/.test(url.pathname)){
     event.respondWith(caches.open(CACHE).then(async cache=>{
       const cached=await cache.match(event.request);
       if(cached)return cached;

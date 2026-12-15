@@ -77,3 +77,14 @@ def service_worker(request):
                           content_type="application/javascript")
     response["Cache-Control"]="no-cache"
     return response
+
+
+@require_GET
+def multi_angle_tryon(request):
+    angles = [
+        ("front","Front"), ("left-front","Left front"), ("right-front","Right front"),
+        ("back","Back"), ("left-rear","Left rear"), ("right-rear","Right rear"),
+    ]
+    return render(request,"multi_angle.html",{
+        "angles": angles, "styles": Hairstyle.objects.filter(slug__in=SPIN_STYLES),
+    })

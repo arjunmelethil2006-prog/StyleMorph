@@ -119,3 +119,16 @@ class StudioTests(TestCase):
             self.assertIsNotNone(finders.find(f"try-cuts/{slug}.webp"),slug)
         self.assertContains(self.client.get(reverse("sw")), "/static/tryon.mjs?v=7")
         self.assertEqual(self.client.post("/", data={"photo":"example"}).status_code,403)
+
+    def test_multi_angle_is_a_local_workflow(self):
+        from django.contrib.staticfiles import finders
+        from .views import SPIN_STYLES
+        r=self.client.get(reverse("multi_angle_tryon"))
+        self.assertContains(r,"Nothing is uploaded.")
+        self.assertContains(r,"Cleanup brush")
+        self.assertContains(r,'data-view=',count=6)
+        self.assertContains(self.client.get("/"),"/multi-angle/")
+        self.assertContains(self.client.get(reverse("sw")),"stylemorph-shell-v8")
+        self.assertEqual(Client().post(reverse("multi_angle_tryon")).status_code,405)
+        for slug in SPIN_STYLES:
+            self.assertIsNotNone(finders.find(f"multi-cuts/{slug}.webp"),slug)

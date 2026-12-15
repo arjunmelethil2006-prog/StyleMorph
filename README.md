@@ -52,3 +52,9 @@ To add another cut, save a WebP contact sheet in `static/spins/<hairstyle-slug>.
 The same six reference cuts offer a front-view selfie overlay. Choose a photo in the try-on or reuse the current scanner photo. Face landmarks suggest a starting fit; the manual position, size and tilt controls still work without the model. Photos are processed in browser memory only and are not uploaded, retained across reloads, or used to generate side or rear views.
 
 The front previews use soft transparent hair mattes extracted from the generated catalogue references with [MediaPipe Image Segmenter](https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter). The app ships only the small WebP cutouts; the model is a dev-time asset tool, not a selfie upload service or browser dependency. Regenerate the assets with `scripts/build_tryon_assets.py` (tested with MediaPipe 0.10.21 and its SelfieMulticlass model).
+
+### Free multi-angle editing
+
+The **Multi-angle try-on** page accepts up to six real photos of the same person. It uses a separate hair-only asset for each angle, with hairline/neckline positioning, a feathered cleanup brush that copies nearby clean pixels, undo, original comparison, and an export sheet. Photos and results are only held in tab memory. The page has no photo upload endpoint, API key, billing requirement, or 3D reconstruction. Plain backgrounds and similarly framed photos give the best results.
+
+`scripts/build_multi_angle_assets.py` generates the transparent sprites from approved catalogue reference sheets using the same SelfieMulticlass model as the front try-on build script.
