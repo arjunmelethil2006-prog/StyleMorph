@@ -1,0 +1,37 @@
+# StyleMorph AI
+An installable, mobile-first men's hairstyle studio. The charcoal-and-gold design follows the supplied references; the illustrations are original visual references, not simulated photos of the user.
+
+## What works
+- **Scanner:** pick a JPG, PNG or WebP, or use a camera. A pretrained MediaPipe model runs in the browser. A separate geometric rule estimates one of six face shapes and overlays key landmarks. Correct the estimate or skip the scan entirely.
+- **Recommendations:** Django queries the real hairstyle database and ranks eight cuts using your face shape, chosen hair texture, current hair length and maintenance preference. Fit estimates are compatibility scores, not model confidence or beauty scores. Hair type is selected manually, not inferred from a photo.
+- **Barber cards:** read top length, sides/taper and styling instructions; copy, share through your device, or print/save as a PDF. Save favourite cut IDs on this device.
+- **Installable PWA:** Chrome/Edge installation or Add to Home Screen on supported browsers. The shell, haircut catalogue and saved cards can open offline after one successful online visit. Load the scanner online; ranking calls Django and also needs the server.
+- **Privacy:** photos and facial landmarks stay in browser memory. The app has no upload endpoint. Requests to Django contain only four selections, not an image. Google/JsDelivr serve model files, not analysis results. No accounts or server-side photo history. There is no virtual try-on, 3D/360° rendering or salon booking in this version.
+
+## Run in PyCharm (Windows)
+Open the extracted **StyleMorphAI** directory, then run in PowerShell:
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py runserver
+```
+Open http://127.0.0.1:8000 in Chrome or Edge on that same computer. On macOS/Linux substitute `python3.12 -m venv .venv` and `.venv/bin/python`. Local development uses SQLite unless `DATABASE_URL` is set. Browser camera access needs HTTPS or localhost. If the scanner can't reach its model files, use the manual face-shape selector.
+
+## Deploy to Render using GitHub and Neon
+1. Create a dedicated GitHub repository named `StyleMorphAI` (private is fine). Put this folder's **contents** at its root alongside `render.yaml`, with no `local.sqlite3`, `.env`, or `static_collected` files. Connect only that repository to Render and, if using the ChatGPT GitHub connector, grant it access to that repository.
+2. Create a separate Neon PostgreSQL project named **StyleMorph AI**. Do not reuse the EduPredict student database. Use a Neon connection string with TLS (keep `sslmode=require`; keep any channel-binding option Neon provides). Never paste it into chat, GitHub or build logs.
+3. On Render, create a Blueprint linked to the repo. Enter the Neon connection string as the **secret** `DATABASE_URL` when Render prompts; the blueprint generates `SECRET_KEY`. It targets Singapore and requests the free compute plan. If building manually, copy the build and start commands from `render.yaml`.
+4. After deployment, open `/healthz/` on the Render HTTPS hostname. The response `{"status":"ok"}` verifies connectivity and the seeded catalogue. Open the home page and test the scanner on a single forward-facing photo, choose a hair texture, get recommendations, and test Share/Copy/Print.
+
+Neon is PostgreSQL, not MySQL. A standalone MySQL requirement would need a separate Django database configuration and MySQL service. This release is designed for SQLite locally and Neon PostgreSQL online.
+
+## Test and maintain
+```sh
+python manage.py test
+python manage.py makemigrations --check --dry-run
+node --test tests/geometry.test.mjs
+```
+`studio/models.py` defines the catalogue; `studio/migrations/0002_catalog.py` seeds the initial data. To change deployed records, add a new data migration. `static/geometry.mjs` handles estimates and `static/studio.mjs` wires UI interactions. Increment the service worker cache version after changing cached assets. For accuracy, examine real landmark results under varied lighting and camera angles and keep the manual override; the geometry rules have not been validated on a representative labelled population.
+
+Third-party software: Bootstrap 5.3.8 (MIT, included license). Google MediaPipe Tasks Vision 0.10.21 and the published Face Landmarker model are loaded at runtime. See https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js.
