@@ -1,5 +1,7 @@
-import {estimate,outline} from "./geometry.mjs?v=3";
+import {estimate,outline} from "./geometry.mjs?v=4";
+import {rankStyles} from "./rank.mjs?v=4";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);
+const styleRules=JSON.parse($("#style-rules").textContent);
 const bySlug=new Map(initial.map(x=>[x.slug,x]));
 const media="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
 const modelAsset="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -78,21 +80,34 @@ $("#share").addEventListener("click",async()=>{
   catch(e){if(e.name!=="AbortError")await copy();}
 });
 $("#print").addEventListener("click",()=>window.print());
-$("#preferences").addEventListener("submit",async e=>{
-  e.preventDefault(); const form=e.currentTarget, submit=form.querySelector("button");
-  const data=new FormData(form);const request=Object.fromEntries(["shape","texture","length","upkeep"].map(key=>[key,data.get(key).toLowerCase()]));
-  submit.disabled=true;submit.textContent="Matching styles…";
-  try{
-    const response=await fetch("/api/recommend/",{method:"POST",headers:{"Content-Type":"application/json","X-CSRFToken":data.get("csrfmiddlewaretoken")},body:JSON.stringify(request)});
-    if(!response.ok)throw Error("Could not rank styles. Reload online and try again.");
-    current=(await response.json()).styles;search.value="";category.value="";limit=12;
-    $("#catalogue-title").textContent="Your recommended hairstyles";$("#catalogue-note").textContent="Ranked by your selected face shape, hair texture, length and styling effort.";
-    $("#reset-catalogue").hidden=false;updateCards();location.hash="explore";
-  } catch(err) {$("#measurements").textContent=err.message==="Failed to fetch"?"You're offline. Your saved styles and guides still work.":err.message;}
-  finally {submit.disabled=false;submit.textContent="Get recommendations →";}
+const recommendStatus=$("#recommend-status"), quickResults=$("#quick-results"), viewMatches=$("#view-matches");
+$("#view-matches").addEventListener("click",e=>{
+  e.preventDefault();$("#explore").scrollIntoView({block:"start"});
+});
+$("#preferences").addEventListener("submit",e=>{
+  e.preventDefault();
+  const p=Object.fromEntries([...new FormData(e.currentTarget)]
+    .filter(([key])=>["shape","texture","length","upkeep"].includes(key))
+    .map(([k,v])=>[k,String(v).toLowerCase()]));
+  const ranked=rankStyles(initial,styleRules,p);
+  if(!ranked){
+    recommendStatus.textContent="Pick at least one preference above, such as Wavy hair. You don’t need a photo.";
+    quickResults.hidden=true;viewMatches.hidden=true;
+    return;
+  }
+  current=ranked;search.value="";category.value="";limit=12;
+  $("#catalogue-title").textContent="Your recommended hairstyles";
+  $("#catalogue-note").textContent="Ranked by the preferences you selected.";
+  $("#reset-catalogue").hidden=false;updateCards();
+  quickResults.replaceChildren(...ranked.slice(0,3).map(style=>{
+    const li=el("li");li.append(button(style.name+" · "+style.fit+"% fit","btn outline guide-link",()=>showGuide(style)));
+    return li;
+  }));
+  quickResults.hidden=false;viewMatches.hidden=false;
+  recommendStatus.textContent="Top matches for your selections. Tap a style for its barber guide.";
 });
 $("#reset-catalogue").addEventListener("click",()=>{
-  current=initial;search.value="";category.value="";limit=12;$("#catalogue-title").textContent="Explore hairstyles";
+  current=initial;search.value="";category.value="";limit=12;quickResults.hidden=true;viewMatches.hidden=true;recommendStatus.textContent="Choose at least one preference to get matches. A photo is optional.";$("#catalogue-title").textContent="Explore hairstyles";
   $("#catalogue-note").textContent=allCount;
   $("#reset-catalogue").hidden=true;updateCards();
 });

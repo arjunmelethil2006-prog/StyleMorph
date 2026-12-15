@@ -6,8 +6,8 @@
 <link rel="manifest" href="{% url 'manifest' %}">
 <link rel="icon" href="{% static 'icon-192.png' %}"><link rel="apple-touch-icon" href="{% static 'icon-192.png' %}">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
-<link rel="stylesheet" href="{% static 'style.css' %}?v=3">
-<script type="module" src="{% static 'studio.mjs' %}?v=3"></script>
+<link rel="stylesheet" href="{% static 'style.css' %}?v=4">
+<script type="module" src="{% static 'studio.mjs' %}?v=4"></script>
 </head><body>
 <header class="top"><div class="wrap top-inner">
 <a class="logo" href="#" aria-label="StyleMorph AI home"><span class="logo-mark" aria-hidden="true">✂</span><span>StyleMorph <b>AI</b><small>Your personal grooming studio</small></span></a>
@@ -46,6 +46,8 @@
 <label>Daily styling<select name="upkeep"><option value="any">Any</option><option value="low">Minimal</option><option value="medium">Some styling</option><option value="high">More styling</option></select></label>
 </div>
 <button class="btn gold mb-3" type="submit">Get recommendations&nbsp; →</button>
+<p id="recommend-status" class="subtle mb-2" role="status">Choose at least one preference to get matches. A photo is optional.</p>
+<ol id="quick-results" class="quick-results" hidden></ol><a id="view-matches" class="btn outline mb-3" href="#explore" hidden>View all ranked styles ↓</a>
 <p class="subtle mb-0">Fit scores compare your selections to the style guide. They aren't confidence scores or a rating of your appearance.</p>
 </form></div></div>
 </section>
@@ -82,4 +84,5 @@
 <dialog id="guide" aria-labelledby="guide-title"><div class="guide-content"><form method="dialog"><button class="btn outline close-guide" aria-label="Close barber guide">×</button></form><p class="overline">BARBER GUIDE</p><h2 id="guide-title"></h2><p id="guide-desc" class="subtle"></p><dl id="guide-details"></dl><div class="actions"><button class="btn gold" id="share" type="button">Share instructions</button><button class="btn outline" id="copy" type="button">Copy</button><button class="btn outline" id="print" type="button">Print / PDF</button></div><p class="subtle mt-3 mb-0" id="share-status" role="status"></p></div></dialog>
 <dialog id="install-info"><div class="guide-content"><form method="dialog"><button class="btn outline close-guide" aria-label="Close installation guide">×</button></form><p class="overline">STYLEMORPH ON YOUR DEVICE</p><h2>Install the app</h2><p>On Android or desktop Chrome/Edge, open the browser menu and choose Install or Add to home screen. On iPhone, open in Safari and choose Share → Add to Home Screen.</p><p class="subtle">The catalogue and app shell can open offline after the first visit. Face analysis needs a connection to load its model; getting new ranked results needs the server.</p></div></dialog>
 {{ styles|json_script:"initial-styles" }}
+{{ style_rules|json_script:"style-rules" }}
 </body></html>

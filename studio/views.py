@@ -21,8 +21,11 @@ def serial(style):
 @require_GET
 @ensure_csrf_cookie
 def home(request):
-    return render(request,"home.html",{"styles":[serial(s) for s in Hairstyle.objects.all()],
-        "places_enabled":bool(os.environ.get("GOOGLE_PLACES_API_KEY"))})
+    styles=list(Hairstyle.objects.all())
+    return render(request,"home.html",{"styles":[serial(s) for s in styles],
+        "places_enabled":bool(os.environ.get("GOOGLE_PLACES_API_KEY")),
+        "style_rules":{s.slug:{"shapes":s.shapes,"textures":s.textures,"lengths":s.lengths,"upkeep":s.upkeep}
+                       for s in styles}})
 
 @require_POST
 def recommend(request):

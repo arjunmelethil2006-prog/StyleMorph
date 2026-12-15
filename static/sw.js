@@ -1,5 +1,5 @@
-const CACHE="stylemorph-shell-v3";
-const ASSETS=["/","/manifest.webmanifest","/static/style.css?v=3","/static/studio.mjs?v=3","/static/geometry.mjs?v=3",
+const CACHE="stylemorph-shell-v4";
+const ASSETS=["/","/manifest.webmanifest","/static/style.css?v=4","/static/studio.mjs?v=4","/static/geometry.mjs?v=4","/static/rank.mjs?v=4",
   "/static/vendor/bootstrap.min.css","/static/icon-192.png","/static/icon-512.png",
   ...["hero","textured-quiff","french-crop","low-taper","side-part","crew-cut","curly-taper","brush-back","curtains"].map(x=>"/static/looks/"+x+".svg")];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
