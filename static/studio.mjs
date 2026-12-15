@@ -1,9 +1,17 @@
 import {connectSpin} from "./spin.mjs?v=5";
+import {connectTryOn} from "./tryon.mjs?v=6";
 import {estimate,outline} from "./geometry.mjs?v=4";
 import {rankStyles} from "./rank.mjs?v=4";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);
 const styleRules=JSON.parse($("#style-rules").textContent);
-const showSpin=connectSpin($("#spin-viewer"),"/static/spins/");
+const spinDialog=$("#spin-viewer"), tryDialog=$("#try-viewer");
+const openSpin=connectSpin(spinDialog,"/static/spins/");
+const tryOn=connectTryOn(tryDialog,detectFace);
+let activePreview;
+function showSpin(style){activePreview=style;return openSpin(style);}
+function showTry(style){activePreview=style;return tryOn.show(style);}
+$("#spin-try").addEventListener("click",()=>{spinDialog.close();showTry(activePreview);});
+$("#try-reference").addEventListener("click",()=>{tryDialog.close();showSpin(activePreview);});
 const bySlug=new Map(initial.map(x=>[x.slug,x]));
 const media="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
 const modelAsset="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -14,6 +22,11 @@ catch { saved=new Set(); }
 const el=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
 const title=x=>x.charAt(0).toUpperCase()+x.slice(1);
 function button(label,cls,fn){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;}
+function tryButton(style){
+  const b=button("Try on my photo","btn gold guide-link",()=>showTry(style));
+  b.setAttribute("aria-label","Try "+style.name+" on my photo");
+  return b;
+}
 function toggleSave(style){
   if(saved.has(style.slug))saved.delete(style.slug);else saved.add(style.slug);
   let warning="";
@@ -38,9 +51,9 @@ function card(style){
   if(style.fit===0)body.append(el("small","reason","No matches for the selected preferences."));
   const actions=el("div","look-links");
   if(style.spin){
-    const preview=button("360° preview","btn gold guide-link",()=>showSpin(style));
+    const preview=button("360° preview","btn outline guide-link",()=>showSpin(style));
     preview.setAttribute("aria-label","360° preview of "+style.name);
-    actions.append(preview);
+    actions.append(tryButton(style),preview);
   }
   actions.append(button("Barber guide →","btn outline guide-link",()=>showGuide(style)));
   body.append(actions);
@@ -119,11 +132,11 @@ $("#preferences").addEventListener("submit",e=>{
   $("#reset-catalogue").hidden=false;updateCards();
   quickResults.replaceChildren(...ranked.slice(0,3).map(style=>{
     const li=el("li");li.append(button(style.name+" · "+style.fit+"% fit","btn outline guide-link",()=>showGuide(style)));
-    if(style.spin){const preview=button("360° preview","btn gold guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(preview);}
+    if(style.spin){const preview=button("360° preview","btn outline guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(tryButton(style),preview);}
     return li;
   }));
   quickResults.hidden=false;viewMatches.hidden=false;
-  recommendStatus.textContent="Top matches for your selections. Open a 360° preview where available, or tap the style name for its barber guide.";
+  recommendStatus.textContent="Top matches for your selections. Try a supported cut on your photo, see its 360° reference, or tap the name for a barber guide.";
 });
 $("#reset-catalogue").addEventListener("click",()=>{
   current=initial;search.value="";category.value="";spinOnly.checked=false;limit=12;quickResults.hidden=true;viewMatches.hidden=true;recommendStatus.textContent="Choose at least one preference to get matches. A photo is optional.";$("#catalogue-title").textContent="Explore hairstyles";
@@ -194,7 +207,7 @@ function stopCamera(){
   if(canvas.hidden)placeholder.hidden=false;
 }
 function clearPhoto(){
-  stopCamera();
+  stopCamera();tryOn.clear();
   ++scanVersion;canvas.width=1;canvas.height=1;canvas.hidden=true;placeholder.hidden=false;
   $("#clear-photo").hidden=true;$("#result").textContent="Find your fit";
   $("#measurements").textContent="Face shapes are estimates. You can correct the result before getting recommendations.";
@@ -217,12 +230,15 @@ async function scan(file){
     ctx.drawImage(img,0,0,canvas.width,canvas.height);
   }catch {if(live())status.textContent="This photo could not be opened. Try a different JPG, PNG or WebP.";return;}
   finally{URL.revokeObjectURL(url);}
+  const tryPhoto=tryOn.usePhoto(file,{estimate:false});
   canvas.hidden=false;placeholder.hidden=true;$("#clear-photo").hidden=false;
   status.textContent="Loading the scanner and checking your photo…";
   let result;
   try {result=await detectFace(canvas);if(!live())return;}
   catch {if(live())status.textContent="The scanner couldn't load or run. Pick your face shape manually, or try again online.";return;}
   if(result.count!==1){status.textContent=result.count?"Use a photo with only one face.":"No face found. Try a brighter, straight-on photo.";return;}
+  await tryPhoto;if(!live())return;
+  tryOn.align(file,result.points,canvas.width,canvas.height);
   try{
     const {shape,height,forehead,jaw}=estimate(result.points,canvas.width,canvas.height);
     if(result.mesh){
@@ -308,8 +324,7 @@ find.addEventListener("click",()=>{
             link.href=p.map_url;link.target="_blank";link.rel="noopener noreferrer";
             const stats=p.rating===null?"Not yet rated":"★ "+p.rating+" ("+p.reviews+" ratings)";
             li.append(link,el("small",null,stats+" · "+p.km+" km straight-line"),el("small",null,p.address));
-            if(style.spin){const preview=button("360° preview","btn gold guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(preview);}
-    return li;
+            return li;
           }));
           places.hidden=false;barberStatus.textContent="Nearby barber recommendations are ready.";
         }else{barberStatus.textContent=result.note||"No ranked results here. Open Google Maps to widen the search.";}

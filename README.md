@@ -46,3 +46,7 @@ The photo scanner uses a CPU landmark fallback on devices without working WebGL 
 Selected hairstyles show a 360° preview in recommendations, the catalogue, and saved looks. A preview is a six-angle AI-generated reference of a model, not a personalised try-on or a continuous 3D render. The viewer supports mouse/touch dragging, the angle slider and accessible buttons. Images load on demand and can reopen offline once saved in the app cache.
 
 To add another cut, save a WebP contact sheet in `static/spins/<hairstyle-slug>.webp` with six equal square tiles in a 3×2 layout: front, left front, left rear, back, right rear, right front in reading order. Register the slug in `SPIN_STYLES` in `studio/views.py`. Check the views before publishing; do not reuse another cut's images.
+
+### Selfie try-on
+
+The same six reference cuts offer a front-view selfie overlay. Choose a photo in the try-on or reuse the current scanner photo. Face landmarks suggest a starting fit; the manual position, size and tilt controls still work without the model. Photos are processed in browser memory only and are not uploaded, retained across reloads, or used to generate side or rear views.

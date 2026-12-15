@@ -105,3 +105,11 @@ class StudioTests(TestCase):
                 asset.read(4)
                 self.assertEqual(asset.read(4), b"WEBP")
         self.assertContains(self.client.get("/"), 'id="spin-viewer"')
+
+    def test_try_on_uses_no_upload_form(self):
+        r=self.client.get("/")
+        self.assertContains(r, 'id="try-viewer"')
+        self.assertContains(r, 'id="try-photo"')
+        self.assertContains(r, "Your photo stays in this tab.")
+        self.assertContains(self.client.get(reverse("sw")), "/static/tryon.mjs?v=6")
+        self.assertEqual(self.client.post("/", data={"photo":"example"}).status_code,403)
