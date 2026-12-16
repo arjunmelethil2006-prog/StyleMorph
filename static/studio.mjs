@@ -1,13 +1,13 @@
 import {connectAvatar} from "./avatar-3d.mjs?v=1";
 import {best3DStyle} from "./avatar-geometry.mjs?v=1";
-import {connectTryOn} from "./tryon.mjs?v=7";
+import {connectTryOn} from "./tryon.mjs?v=8";
 import {estimate,outline} from "./geometry.mjs?v=4";
 import {rankStyles} from "./rank.mjs?v=4";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);
 const styleRules=JSON.parse($("#style-rules").textContent);
 const avatarDialog=$("#avatar-viewer"), tryDialog=$("#try-viewer");
 const openAvatar=connectAvatar(avatarDialog,initial);
-const tryOn=connectTryOn(tryDialog,detectFace);
+const tryOn=connectTryOn(tryDialog,detectFace,initial,next=>{activePreview=next;});
 let activePreview, photoShape="";
 const sheetURL=style=>"/reference/"+encodeURIComponent(style.slug)+"/";
 function showAvatar(style){
@@ -75,11 +75,11 @@ function card(style){
 }
 const search=$("#style-search"), category=$("#style-category"), avatarOnly=$("#avatar-only");
 $("#avatar-feature").hidden=false;
-$("#open-avatar").addEventListener("click",()=>{
-  const ranked=rankStyles(initial,styleRules,preferences());
-  const best=best3DStyle(initial,ranked);
-  if(best)showAvatar(best);
-});
+function firstSupported(){
+  return best3DStyle(initial,rankStyles(initial,styleRules,preferences()));
+}
+$("#open-avatar").addEventListener("click",()=>{const best=firstSupported();if(best)showAvatar(best);});
+$("#open-real-face").addEventListener("click",()=>{const best=firstSupported();if(best)showTry(best);});
 for(const name of [...new Set(initial.map(s=>s.category))].sort()){
   const option=el("option",null,name);option.value=name;category.append(option);
 }
@@ -189,7 +189,7 @@ async function cpuEstimate(canvas){
   const n=faces[0].detection.box;
   const point=(x,y)=>({x:x/canvas.width,y:y/canvas.height});
   const points=Array.from({length:478},()=>point(p[30].x,p[30].y));
-  for(const [to,from] of [[234,0],[454,16],[1,30],[152,8],[172,3],[397,13]])
+  for(const [to,from] of [[234,0],[454,16],[1,30],[152,8],[172,3],[397,13],[33,36],[263,45]])
     points[to]=point(p[from].x,p[from].y);
   const mid=(p[19].y+p[24].y)/2;
   const foreheadY=Math.min(mid-1,Math.max(0,n.y));
@@ -253,10 +253,10 @@ async function scan(file){
   status.textContent="Loading the scanner and checking your photo…";
   let result;
   try {result=await detectFace(canvas);if(!live())return;}
-  catch {if(live())status.textContent="The scanner couldn't load or run. Pick your face shape manually, or try again online.";return;}
-  if(result.count!==1){status.textContent=result.count?"Use a photo with only one face.":"No face found. Try a brighter, straight-on photo.";return;}
+  catch {if(live()){await tryPhoto;if(!live())return;tryOn.faceUnavailable(file);status.textContent="The scanner couldn't load or run. Pick your face shape manually, or try again online.";}return;}
+  if(result.count!==1){await tryPhoto;if(!live())return;tryOn.faceUnavailable(file);status.textContent=result.count?"Use a photo with only one face.":"No face found. Try a brighter, straight-on photo.";return;}
   await tryPhoto;if(!live())return;
-  tryOn.align(file,result.points,canvas.width,canvas.height);
+  if(!tryOn.align(file,result.points,canvas.width,canvas.height))tryOn.faceUnavailable(file);
   try{
     const {shape,height,forehead,jaw}=estimate(result.points,canvas.width,canvas.height);
     if(result.mesh){
@@ -270,7 +270,7 @@ async function scan(file){
     photoShape=shape;
     $("#shape").value=title(shape);$("#result").textContent="Estimated: "+title(shape);
     $("#measurements").textContent="Length / width "+height.toFixed(2)+" · Forehead / width "+forehead.toFixed(2)+" · Jaw / width "+jaw.toFixed(2)+".";
-    status.textContent=(result.kind?"Scan complete in compatibility mode. ":"Scan complete. ")+"Confirm the estimate, then open the 3D preview or get recommendations.";
+    status.textContent=(result.kind?"Scan complete in compatibility mode. ":"Scan complete. ")+"Confirm the estimate, then try a cut on your photo or get recommendations.";
   }catch(e){status.textContent=e.message+" You can select a shape manually instead.";}
 }
 for(const id of ["photo","camera"])$("#"+id).addEventListener("change",e=>{scan(e.target.files[0]);e.target.value="";});

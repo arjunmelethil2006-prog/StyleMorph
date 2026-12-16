@@ -47,9 +47,9 @@ Scan a front-facing photo or pick a face shape, then select **Open 3D preview**.
 
 ### Selfie try-on
 
-The same six reference cuts offer a front-view selfie overlay. Choose a photo in the try-on or reuse the current scanner photo. Face landmarks suggest a starting fit; the manual position, size and tilt controls still work without the model. Photos are processed in browser memory only and are not uploaded, retained across reloads, or used to generate side or rear views.
+Scan or select a straight-on photo and choose **Try on my real photo**. The same six cuts are available on the original photo, not a generated face. Local landmarks position the hair and protect the brows, eyes, nose, mouth and lower face from the overlay. The MediaPipe SelfieMulticlass model optionally cleans up small regions of detected old hair. It does not erase long hair completely, reconstruct skin beneath hair, or generate side or rear views.
 
-The front previews use soft transparent hair mattes extracted from the generated catalogue references with [MediaPipe Image Segmenter](https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter). The app ships only the small WebP cutouts; the model is a dev-time asset tool, not a selfie upload service or browser dependency. Regenerate the assets with `scripts/build_tryon_assets.py` (tested with MediaPipe 0.10.21 and its SelfieMulticlass model).
+Photos are kept in browser memory. The browser fetches public model files, not sends images or results. Switch the haircut without re-uploading, compare with **Show original**, and export a lossless PNG if desired. If face alignment is unavailable, use the manual hairline placement. Regenerate the WebP cutouts with `scripts/build_tryon_assets.py`.
 
 ### Free multi-angle editing
 

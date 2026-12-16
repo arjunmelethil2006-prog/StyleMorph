@@ -1,5 +1,6 @@
 import {CUTS} from "./try-fit.mjs?v=7";
-// The selfie stays in this tab. Only pre-made hairstyle assets are fetched.
+import {featherGuard, computeHairPatch, faceGuard, NoHairPatch} from "./selfie-hair.mjs?v=1";
+// Only the stylistic cut, segmentation model and runtime are fetched.
 const DEFAULT = {x:.5,y:.28,width:.34,tilt:0,blend:.96};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
@@ -36,15 +37,46 @@ function sampleHair(image,fit) {
   return samples[Math.floor(samples.length*.35)].slice(0,3);
 }
 
-export function connectTryOn(dialog, detectFace) {
+export function connectTryOn(dialog, detectFace, styles, styleChanged) {
   const q=s=>dialog.querySelector(s), canvas=q("#try-canvas"), ctx=canvas.getContext("2d");
   const status=q("#try-status"), tools=q("#try-tools"), input=q("#try-photo");
+  const patchControl=q("#try-clean"), saveButton=q("#try-save"), styleSelect=q("#try-style");
+  const supported=new Map(styles.filter(s=>Object.hasOwn(CUTS,s.slug)).map(s=>[s.slug,s]));
+  for(const s of supported.values())styleSelect.add(new Option(s.name,s.slug));
   const fields=[...tools.querySelectorAll("input[type=range]")], images=new Map();
   const tinted=document.createElement("canvas");tinted.width=tinted.height=384;
   const tintCtx=tinted.getContext("2d",{willReadFrequently:true});
+  const effects=document.createElement("canvas"), fx=effects.getContext("2d");
   let photo, fileKey, head, auto=DEFAULT, placement={...DEFAULT}, version=0, style, cut, animation=0;
   let sample, prepared=null, adjusted, matchLight=true, placing=false;
   let maskState="idle", showingOriginal=false, gesture, moved=false;
+  let guard=null, patch=null, patchEnabled=true, patchState="empty", faceState="empty", patchVersion=0;
+  let manualGuard=false, retainedFit=null;
+  const safeFit=()=>guard||[clamp(placement.y+.04,.08,.82),clamp(placement.y+.04,.08,.82)];
+
+  function analysisStatus(){
+    if(faceState==="loading")return "Finding your hairline and protecting your face…";
+    if(faceState==="failed")return "Couldn’t align your face. Tap Set hairline and choose the middle of your hairline.";
+    if(patchState==="loading"&&patchEnabled)return "Detecting existing hair on this device…";
+    if(patchState==="failed"&&patchEnabled)return "Hair cleanup isn’t available for this photo. You can still preview the cut.";
+    if(manualGuard)return "Manual fit. Use the sliders to refine it.";
+    if(patchState==="ready"&&patchEnabled)return "Your face is preserved. Some original hair may still show.";
+    return "Drag the haircut or tap Set hairline to refine the fit.";
+  }
+  async function preparePatch(){
+    if(!photo||!guard||!retainedFit||manualGuard||!patchEnabled||patchState==="ready"||patchState==="loading")return;
+    const revision=++patchVersion,key=version;
+    patchState="loading";update();
+    try{
+      const result=await computeHairPatch(photo,retainedFit,guard,canvas.width,canvas.height);
+      if(revision!==patchVersion||key!==version)return;
+      patch=result;patchState="ready";
+    }catch(error){
+      if(revision!==patchVersion||key!==version)return;
+      patchState=error instanceof NoHairPatch?"no-target":"failed";
+    }
+    update();
+  }
   function prepare() {
     if(!head||!cut)return;
     const offset=matchLight?lightOffset(cut.tint,sampleHair(sample,placement)):[0,0,0];
@@ -66,17 +98,27 @@ export function connectTryOn(dialog, detectFace) {
     if(!photo)return;
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(photo,0,0,canvas.width,canvas.height);
-    if(!head||showingOriginal||!cut)return;
+    if(!head||showingOriginal||!cut||!guard)return;
     const scale=canvas.width*placement.width/cut.width;
-    ctx.save();
-    ctx.translate(placement.x*canvas.width,placement.y*canvas.height);
-    ctx.rotate(placement.tilt*Math.PI/180);
-    ctx.scale(scale,scale);
-    ctx.translate(-cut.anchor[0],-cut.anchor[1]);
-    ctx.imageSmoothingQuality="high";
-    ctx.globalAlpha=placement.blend;
-    ctx.drawImage(adjusted||head,0,0,384,384);
-    ctx.restore();
+    if(effects.width!==canvas.width||effects.height!==canvas.height){
+      effects.width=canvas.width;effects.height=canvas.height;
+    }
+    fx.clearRect(0,0,effects.width,effects.height);
+    if(patchEnabled&&patch){
+      fx.imageSmoothingQuality="high";
+      fx.drawImage(patch,0,0,canvas.width,canvas.height);
+    }
+    fx.save();
+    fx.translate(placement.x*canvas.width,placement.y*canvas.height);
+    fx.rotate(placement.tilt*Math.PI/180);
+    fx.scale(scale,scale);
+    fx.translate(-cut.anchor[0],-cut.anchor[1]);
+    fx.imageSmoothingQuality="high";
+    fx.globalAlpha=placement.blend;
+    fx.drawImage(adjusted||head,0,0,384,384);
+    fx.restore();
+    featherGuard(fx,canvas.width,canvas.height,safeFit(),clamp(canvas.width*placement.width*.14,7,44));
+    ctx.drawImage(effects,0,0);
   }
   function schedule() {
     if (!animation) animation=requestAnimationFrame(()=>{animation=0;draw();});
@@ -88,21 +130,24 @@ export function connectTryOn(dialog, detectFace) {
     schedule();
   }
   function update() {
-    canvas.setAttribute("aria-label", photo && head && !showingOriginal ? "Photo with the "+style.name+" overlay" : "Original selfie");
+    canvas.setAttribute("aria-label", photo && head && guard && !showingOriginal ? "Your photo with the "+style.name+" hair preview" : "Original selfie");
     canvas.hidden=!photo;
     q("#try-placeholder").hidden=!!photo;
     q("#try-remove").hidden=!photo;
     tools.hidden=!photo||!head;
+    saveButton.disabled=!photo||!head||!guard||showingOriginal;
+    patchControl.disabled=!guard||manualGuard;
     if(placing)message("Tap the middle of your natural hairline to position the cut.");
-    else if(photo && maskState==="ready") message("Drag the haircut or tap Set hairline to refine the fit.");
+    else if(photo && maskState==="ready") message(showingOriginal?"Showing your original photo.":analysisStatus());
     else if(photo && maskState==="error") message("Couldn’t load this haircut. Reopen the viewer when you’re online.");
     schedule();
   }
   function clear() {
-    ++version;photo=null;fileKey=null;sample=null;auto=DEFAULT;placement={...DEFAULT};moved=false;showingOriginal=false;
+    ++version;++patchVersion;photo=null;fileKey=null;sample=null;auto=DEFAULT;placement={...DEFAULT};moved=false;showingOriginal=false;
+    guard=null;patch=null;patchState="empty";faceState="empty";manualGuard=false;retainedFit=null;
     setPlacing(false);
     q("#try-original").setAttribute("aria-pressed","false");
-    canvas.width=1;canvas.height=1;input.value="";
+    canvas.width=1;canvas.height=1;effects.width=1;effects.height=1;input.value="";
     if(dialog.open)message("Choose a front-facing photo to try on this haircut.");
     update();
   }
@@ -119,6 +164,7 @@ export function connectTryOn(dialog, detectFace) {
       const f=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight));
       canvas.width=Math.max(1,Math.round(img.naturalWidth*f));canvas.height=Math.max(1,Math.round(img.naturalHeight*f));
       photo=img;auto=DEFAULT;moved=false;showingOriginal=false;setPlacing(false);
+      ++patchVersion;guard=null;patch=null;patchState="empty";faceState="loading";manualGuard=false;retainedFit=null;
       const thumb=document.createElement("canvas"), g=Math.min(1,180/Math.max(canvas.width,canvas.height));
       thumb.width=Math.max(1,Math.round(canvas.width*g));thumb.height=Math.max(1,Math.round(canvas.height*g));
       const reader=thumb.getContext("2d",{willReadFrequently:true});
@@ -136,13 +182,22 @@ export function connectTryOn(dialog, detectFace) {
     scan.getContext("2d").drawImage(img,0,0,scan.width,scan.height);
     try {
       const res=await detectFace(scan);
-      if(run===version && res.count===1) align(file,res.points,scan.width,scan.height);
-    } catch {} // The manual preview remains available if detection is offline.
+      if(run!==version)return;
+      if(res.count!==1||!align(file,res.points,scan.width,scan.height))faceUnavailable(file);
+    } catch { if(run===version)faceUnavailable(file); }
+  }
+  function faceUnavailable(file){
+    if(file===fileKey&&!guard){faceState="failed";update();}
   }
   function align(file, points,w,h) {
-    if(file!==fileKey)return;
-    const next=selfiePlacement(points,w,h);
-    if(next){auto=next;if(!moved){setPlacement(auto);prepare();}}
+    if(file!==fileKey)return false;
+    const next=selfiePlacement(points,w,h),boundary=faceGuard(points,w,h);
+    if(!next||!boundary)return false;
+    guard=boundary;retainedFit=next;faceState="ready";manualGuard=false;
+    auto=next;if(!moved){setPlacement(auto);prepare();}
+    update();
+    if(dialog.open)preparePatch();
+    return true;
   }
   for(const field of fields)field.addEventListener("input",()=>{
     moved=true;const key=field.dataset.fit;placement[key]=Number(field.value)/(key==="tilt"?1:100);schedule();
@@ -164,7 +219,10 @@ export function connectTryOn(dialog, detectFace) {
     if(!head||showingOriginal||e.button!==0||!e.isPrimary)return;
     if(placing){
       const r=canvas.getBoundingClientRect();
-      moved=true;setPlacement({...placement,x:clamp((e.clientX-r.left)/r.width,.02,.98),y:clamp((e.clientY-r.top)/r.height,.02,.98)});
+      moved=true;
+      const y=clamp((e.clientY-r.top)/r.height,.02,.98);
+      if(!guard||manualGuard){guard=[clamp(y+.04,.08,.82),clamp(y+.04,.08,.82)];manualGuard=true;faceState="ready";}
+      setPlacement({...placement,x:clamp((e.clientX-r.left)/r.width,.02,.98),y});
       setPlacing(false);prepare();update();return;
     }
     gesture={id:e.pointerId,x:e.clientX,y:e.clientY,fit:{...placement}};
@@ -179,7 +237,25 @@ export function connectTryOn(dialog, detectFace) {
   });
   for(const event of ["pointerup","pointercancel","lostpointercapture"])
     canvas.addEventListener(event,()=>{if(gesture){gesture=null;prepare();schedule();}});
-  q("#try-reset").addEventListener("click",()=>{moved=false;setPlacing(false);setPlacement(auto);prepare();update();});
+  q("#try-reset").addEventListener("click",()=>{moved=false;setPlacing(false);if(manualGuard){guard=null;manualGuard=false;faceState="failed";}setPlacement(auto);prepare();update();});
+  patchControl.addEventListener("click",()=>{
+    patchEnabled=!patchEnabled;patchControl.setAttribute("aria-pressed",String(patchEnabled));
+    if(patchEnabled){if(patchState==="failed")patchState="empty";preparePatch();}
+    update();
+  });
+  styleSelect.addEventListener("change",()=>{const next=supported.get(styleSelect.value);if(next)show(next);});
+  saveButton.addEventListener("click",()=>{
+    if(!photo||!head||!guard||showingOriginal)return;
+    draw();
+    const slug=style.slug;
+    canvas.toBlob(blob=>{
+      if(!blob){message("Couldn’t save this preview. Try again.");return;}
+      const link=document.createElement("a"),url=URL.createObjectURL(blob);
+      link.download=slug+"-photo-try-on.png";link.href=url;document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      message("Preview saved as a PNG.");
+    },"image/png");
+  });
   q("#try-original").addEventListener("click",e=>{
     showingOriginal=!showingOriginal;setPlacing(false);e.currentTarget.setAttribute("aria-pressed",String(showingOriginal));update();
   });
@@ -194,7 +270,7 @@ export function connectTryOn(dialog, detectFace) {
   }
   async function show(next) {
     if(!CUTS[next.slug])return;
-    style=next;cut=CUTS[next.slug];head=null;maskState="loading";
+    style=next;styleSelect.value=next.slug;styleChanged?.(next);cut=CUTS[next.slug];head=null;maskState="loading";
     setPlacing(false);adjusted=null;prepared=null;
     q("h2").textContent=next.name;
     q("#try-original").setAttribute("aria-pressed","false");showingOriginal=false;
@@ -209,7 +285,7 @@ export function connectTryOn(dialog, detectFace) {
       if(style!==next)return;
       maskState="error";
     }
-    update();
+    update();preparePatch();
   }
-  return {show, usePhoto, clear, align};
+  return {show, usePhoto, clear, align, faceUnavailable};
 }

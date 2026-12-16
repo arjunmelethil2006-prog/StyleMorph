@@ -117,7 +117,7 @@ class StudioTests(TestCase):
         from .views import SPIN_STYLES
         for slug in SPIN_STYLES:
             self.assertIsNotNone(finders.find(f"try-cuts/{slug}.webp"),slug)
-        self.assertContains(self.client.get(reverse("sw")), "/static/tryon.mjs?v=7")
+        self.assertContains(self.client.get(reverse("sw")), "/static/tryon.mjs?v=8")
         self.assertEqual(self.client.post("/", data={"photo":"example"}).status_code,403)
 
     def test_multi_angle_is_a_local_workflow(self):
@@ -128,7 +128,7 @@ class StudioTests(TestCase):
         self.assertContains(r,"Cleanup brush")
         self.assertContains(r,'data-view=',count=6)
         self.assertContains(self.client.get("/"),"/multi-angle/")
-        self.assertContains(self.client.get(reverse("sw")),"stylemorph-shell-v12")
+        self.assertContains(self.client.get(reverse("sw")),"stylemorph-shell-v13")
         self.assertEqual(Client().post(reverse("multi_angle_tryon")).status_code,405)
         for slug in SPIN_STYLES:
             self.assertIsNotNone(finders.find(f"multi-cuts/{slug}.webp"),slug)
@@ -158,5 +158,8 @@ class AngleSheetTests(TestCase):
         self.assertContains(page, 'id="avatar-sheet"')
         self.assertContains(page, 'id="guide-sheet"')
         self.assertContains(page, 'id="open-avatar"')
+        self.assertContains(page, 'id="open-real-face"')
+        self.assertContains(page, 'id="try-clean"')
+        self.assertContains(page, 'id="try-save"')
         self.assertNotContains(page, 'id="spin-viewer"')
         self.assertNotContains(page, '360°')
