@@ -8,11 +8,13 @@
 <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
 <link rel="stylesheet" href="{% static 'style.css' %}?v=7">
 <script type="module" src="{% static 'studio.mjs' %}?v=7"></script>
+<link rel="stylesheet" href="{% static 'account.css' %}">
 </head><body>
 <header class="top"><div class="wrap top-inner">
 <a class="logo" href="#" aria-label="StyleMorph AI home"><span class="logo-mark" aria-hidden="true">✂</span><span>StyleMorph <b>AI</b><small>Your personal grooming studio</small></span></a>
 <nav aria-label="Main navigation"><a href="#scan">AI Scanner</a><a href="#explore">Explore</a><a href="#saved">Saved</a><a href="#barbers">Find a barber</a></nav>
-<button class="btn outline install" type="button" id="install">Install app</button>
+<div class="account-actions"><a class="btn outline" href="{% url 'account' %}">Account</a>
+<button class="btn outline install" type="button" id="install">Install app</button></div>
 </div></header>
 <main class="wrap">
 <section class="hero" aria-labelledby="hero-title">

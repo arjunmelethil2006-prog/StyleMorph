@@ -1,7 +1,12 @@
 from django.urls import path
+from accounts import views as accounts
 from studio import views
 from studio.barbers import nearby
 urlpatterns = [
+    path("login/", accounts.sign_in, name="login"),
+    path("signup/", accounts.sign_up, name="signup"),
+    path("account/", accounts.account, name="account"),
+    path("logout/", accounts.SignOut.as_view(), name="logout"),
     path("",views.home,name="home"),
     path("api/recommend/",views.recommend,name="recommend"),
     path("api/barbers/",nearby,name="nearby_barbers"),

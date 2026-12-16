@@ -58,3 +58,7 @@ The front previews use soft transparent hair mattes extracted from the generated
 The **Multi-angle try-on** page accepts up to six real photos of the same person. It uses a separate hair-only asset for each angle, with hairline/neckline positioning, a feathered cleanup brush that copies nearby clean pixels, undo, original comparison, and an export sheet. Photos and results are only held in tab memory. The page has no photo upload endpoint, API key, billing requirement, or 3D reconstruction. Plain backgrounds and similarly framed photos give the best results.
 
 `scripts/build_multi_angle_assets.py` generates the transparent sprites from approved catalogue reference sheets using the same SelfieMulticlass model as the front try-on build script.
+
+### Accounts
+
+Use **Account** in the homepage header to log in, or open `/signup/` to create an account with an email and password. The styling studio is still available without an account. Django stores users, password hashes and sessions in the configured database; production uses Neon PostgreSQL. Run `python manage.py migrate` to create the auth tables. Account pages require a network connection and are not cached by the PWA. Photos and favourites remain device-local; account creation does not verify email ownership, and email-based password reset is not configured.

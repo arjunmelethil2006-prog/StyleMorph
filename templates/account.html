@@ -1,0 +1,47 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101012">
+<title>{% if member %}Your account{% elif signup %}Create an account{% else %}Log in{% endif %} · StyleMorph AI</title>
+<link rel="icon" href="{% static 'icon-192.png' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'style.css' %}?v=7">
+<link rel="stylesheet" href="{% static 'account.css' %}">
+</head>
+<body>
+<header class="top"><div class="wrap top-inner">
+<a class="logo" href="{% url 'home' %}"><span class="logo-mark" aria-hidden="true">✂</span><span>StyleMorph <b>AI</b></span></a>
+<a class="account-home" href="{% url 'home' %}">Back to studio <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="wrap account-page">
+<section class="panel account-panel" aria-labelledby="account-title">
+<p class="overline">STYLEMORPH STUDIO</p>
+{% if member %}
+<h1 id="account-title">Your account</h1>
+<p class="account-email">Signed in as <strong>{{ member.email }}</strong></p>
+<p class="subtle">Your selfies still stay on your device. Saved cuts stay in this browser and don’t sync with your account.</p>
+<a class="btn gold account-submit" href="{% url 'home' %}">Open styling studio</a>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn outline account-submit">Log out</button></form>
+{% else %}
+<h1 id="account-title">{% if signup %}Create an account{% else %}Log in{% endif %}</h1>
+<p class="subtle">{% if signup %}Use your email address and choose a password with at least 10 characters.{% else %}Sign in with your email and password.{% endif %}</p>
+{% if limited %}<p class="account-error" role="alert">Too many attempts. Wait a few minutes and try again.</p>{% endif %}
+<form method="post">
+{% csrf_token %}
+{% if form.non_field_errors %}<div class="account-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}
+<div class="account-field">
+{{ field.label_tag }}
+{{ field }}
+{% if field.errors %}<div class="account-error" id="{{ field.auto_id }}_error">{{ field.errors }}</div>{% endif %}
+</div>
+{% endfor %}
+<button class="btn gold account-submit" type="submit">{% if signup %}Create account{% else %}Log in{% endif %}</button>
+</form>
+<p class="account-footer">{% if signup %}Already have an account? <a href="{% url 'login' %}">Log in</a>{% else %}New to StyleMorph? <a href="{% url 'signup' %}">Create an account</a>{% endif %}</p>
+<p class="account-footer"><a href="{% url 'home' %}">Continue as a guest</a></p>
+{% endif %}
+</section>
+</main>
+</body></html>

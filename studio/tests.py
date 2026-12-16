@@ -128,7 +128,7 @@ class StudioTests(TestCase):
         self.assertContains(r,"Cleanup brush")
         self.assertContains(r,'data-view=',count=6)
         self.assertContains(self.client.get("/"),"/multi-angle/")
-        self.assertContains(self.client.get(reverse("sw")),"stylemorph-shell-v9")
+        self.assertContains(self.client.get(reverse("sw")),"stylemorph-shell-v10")
         self.assertEqual(Client().post(reverse("multi_angle_tryon")).status_code,405)
         for slug in SPIN_STYLES:
             self.assertIsNotNone(finders.find(f"multi-cuts/{slug}.webp"),slug)

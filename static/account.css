@@ -1,0 +1,17 @@
+.account-actions{display:flex;gap:.5rem;align-items:center;white-space:nowrap}
+.account-actions>.btn{padding:.55rem .8rem}
+.account-home{font-size:.92rem;color:var(--gold);white-space:nowrap}
+.account-page{min-height:72vh;padding-block:clamp(2rem,8vw,7rem);display:grid;place-items:start center}
+.account-panel{width:min(100%,30rem);padding:clamp(1.4rem,5vw,2.6rem);background:radial-gradient(ellipse at top right,#3a2821 0,transparent 65%),#181619}
+.account-panel h1{font-size:clamp(2.15rem,6vw,3.2rem);line-height:1.04;margin:.6rem 0 1rem}
+.account-field{margin:1.15rem 0}
+.account-field label{display:block;margin-bottom:.35rem;font-weight:650}
+.account-field input{width:100%;min-height:47px;border-radius:.6rem;border:1px solid #716863;background:#171519;color:#fff;padding:.5rem .75rem}
+.account-field input:focus-visible,.account-panel a:focus-visible,.account-panel button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.account-error{color:#ffb9ac;margin-top:.45rem}
+.account-error ul{padding-left:1.1rem;margin-bottom:0}
+.account-submit{width:100%;margin-top:.7rem}
+.account-footer{text-align:center;margin:1.05rem 0 0}
+.account-footer a{color:var(--gold);text-decoration:underline;text-underline-offset:.2em}
+.account-email{overflow-wrap:anywhere}
+@media(max-width:400px){.account-actions .install{font-size:.7rem;padding-inline:.45rem}.account-actions>.btn{padding-inline:.5rem}.account-actions{gap:.25rem}}
