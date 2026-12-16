@@ -8,7 +8,8 @@ const spinDialog=$("#spin-viewer"), tryDialog=$("#try-viewer");
 const openSpin=connectSpin(spinDialog,"/static/spins/");
 const tryOn=connectTryOn(tryDialog,detectFace);
 let activePreview;
-function showSpin(style){activePreview=style;return openSpin(style);}
+const sheetURL=style=>"/reference/"+encodeURIComponent(style.slug)+"/";
+function showSpin(style){activePreview=style;$("#spin-sheet").href=sheetURL(style);return openSpin(style);}
 function showTry(style){activePreview=style;return tryOn.show(style);}
 $("#spin-try").addEventListener("click",()=>{spinDialog.close();showTry(activePreview);});
 $("#try-reference").addEventListener("click",()=>{tryDialog.close();showSpin(activePreview);});
@@ -22,6 +23,12 @@ catch { saved=new Set(); }
 const el=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
 const title=x=>x.charAt(0).toUpperCase()+x.slice(1);
 function button(label,cls,fn){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;}
+function sheetLink(style){
+  const link=el("a","btn outline guide-link","5-angle sheet");
+  link.href=sheetURL(style);
+  link.setAttribute("aria-label","5-angle sheet for "+style.name);
+  return link;
+}
 function tryButton(style){
   const b=button("Try on my photo","btn gold guide-link",()=>showTry(style));
   b.setAttribute("aria-label","Try "+style.name+" on my photo");
@@ -53,7 +60,7 @@ function card(style){
   if(style.spin){
     const preview=button("360° preview","btn outline guide-link",()=>showSpin(style));
     preview.setAttribute("aria-label","360° preview of "+style.name);
-    actions.append(tryButton(style),preview);
+    actions.append(tryButton(style),preview,sheetLink(style));
   }
   actions.append(button("Barber guide →","btn outline guide-link",()=>showGuide(style)));
   body.append(actions);
@@ -65,7 +72,7 @@ spinFeature.hidden=false;
 spinFeature.addEventListener("click",()=>{
   current=initial;search.value="";category.value="";spinOnly.checked=true;limit=12;
   $("#catalogue-title").textContent="360° hairstyle previews";
-  $("#catalogue-note").textContent="Open a cut to see six reference angles.";
+  $("#catalogue-note").textContent="Rotate a cut or open its five-angle barber sheet.";
   $("#reset-catalogue").hidden=false;
   updateCards();
 });
@@ -94,6 +101,10 @@ function showGuide(style){
   $("#guide-details").replaceChildren(...guideRows(style).map(([k,v])=>{
     const row=el("div","guide-row");row.append(el("dt",null,k),el("dd",null,v));return row;
   }));
+  const sheet=$("#guide-sheet");
+  sheet.hidden=!style.spin;
+  if(style.spin)sheet.href=sheetURL(style);
+  else sheet.removeAttribute("href");
   $("#share-status").textContent=""; $("#guide").showModal();
 }
 function guideText(){return [selected.name,...guideRows(selected).map(([k,v])=>k+": "+v),"Confirm guard and length with your barber."].join("\n");}
@@ -132,7 +143,7 @@ $("#preferences").addEventListener("submit",e=>{
   $("#reset-catalogue").hidden=false;updateCards();
   quickResults.replaceChildren(...ranked.slice(0,3).map(style=>{
     const li=el("li");li.append(button(style.name+" · "+style.fit+"% fit","btn outline guide-link",()=>showGuide(style)));
-    if(style.spin){const preview=button("360° preview","btn outline guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(tryButton(style),preview);}
+    if(style.spin){const preview=button("360° preview","btn outline guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(tryButton(style),preview,sheetLink(style));}
     return li;
   }));
   quickResults.hidden=false;viewMatches.hidden=false;

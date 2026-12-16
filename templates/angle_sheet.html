@@ -1,0 +1,50 @@
+{% load static %}<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101012">
+<title>{{ style.name }} · 5-angle barber sheet · StyleMorph AI</title>
+<link rel="icon" href="{% static 'icon-192.png' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'style.css' %}?v=7">
+<link rel="stylesheet" href="{% static 'angle-sheet.css' %}?v=1">
+<script type="module" src="{% static 'angle-sheet.mjs' %}?v=1"></script>
+</head><body>
+<header class="top"><div class="wrap top-inner">
+<a class="logo" href="{% url 'home' %}"><span class="logo-mark" aria-hidden="true">✂</span><span>StyleMorph <b>AI</b></span></a>
+<a class="sheet-home" href="{% url 'home' %}#explore">Back to styles <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="wrap sheet-page" id="angle-sheet" data-name="{{ style.name }}" data-slug="{{ style.slug }}" data-sprite="{% static 'spins/' %}{{ style.slug }}.webp">
+<header class="sheet-hero">
+<div><p class="overline">BARBER REFERENCE · FIVE ANGLES</p><h1>{{ style.name }}</h1>
+<p class="subtle">Show your barber the hairline, sides, and neckline on one sheet.</p></div>
+<div class="sheet-actions" hidden>
+<button class="btn gold" type="button" id="download-sheet">Download JPG</button>
+<button class="btn outline" type="button" id="copy-sheet">Copy link</button>
+</div>
+</header>
+<p id="sheet-status" class="subtle" role="status"></p>
+<input type="text" id="sheet-link" aria-label="Shareable barber sheet link" readonly hidden>
+<section aria-label="Five labelled hairstyle views" class="reference-board">
+{% for frame in frames %}
+<figure class="ref-tile" data-index="{{ frame.index }}" data-label="{{ frame.label }}">
+<div class="ref-photo" role="img" aria-label="{{ frame.label }} of {{ style.name }}" style="--frame-x:{{ frame.x }}%;--frame-y:{{ frame.y }}%;--sprite:url('{% static 'spins/' %}{{ style.slug }}.webp')"></div>
+<button hidden class="ref-zoom" type="button" aria-label="Enlarge {{ frame.label|lower }} of {{ style.name }}">⤢</button>
+<figcaption>{{ frame.label }}</figcaption>
+</figure>
+{% endfor %}
+</section>
+<p class="subtle sheet-note">AI-generated reference on a model. This isn’t a preview on your own photo.</p>
+<section class="panel sheet-brief" aria-labelledby="sheet-brief-title">
+<p class="overline">TAKE TO THE BARBER</p><h2 id="sheet-brief-title">What to ask for</h2>
+{% if style.barber_note %}<p>{{ style.barber_note }}</p>{% endif %}
+<dl class="sheet-details">
+<div><dt>Top</dt><dd>{{ style.top }}</dd></div>
+<div><dt>Sides &amp; neckline</dt><dd>{{ style.sides }}</dd></div>
+<div><dt>Finish</dt><dd>{{ style.finish }}</dd></div>
+</dl>
+</section>
+<dialog id="sheet-zoom" aria-labelledby="zoom-title">
+<div class="guide-content"><form method="dialog"><button class="btn outline close-guide" aria-label="Close enlarged angle">×</button></form>
+<h2 id="zoom-title"></h2><div class="ref-photo" role="img"></div></div>
+</dialog>
+</main></body></html>

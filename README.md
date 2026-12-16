@@ -62,3 +62,7 @@ The **Multi-angle try-on** page accepts up to six real photos of the same person
 ### Accounts
 
 Use **Account** in the homepage header to log in, or open `/signup/` to create an account with an email and password. The styling studio is still available without an account. Django stores users, password hashes and sessions in the configured database; production uses Neon PostgreSQL. Run `python manage.py migrate` to create the auth tables. Account pages require a network connection and are not cached by the PWA. Photos and favourites remain device-local; account creation does not verify email ownership, and email-based password reset is not configured.
+
+### Five-angle barber sheets
+
+Open **5-angle sheet** from a supported style in Explore, a recommendation, its 360° preview, or the barber guide. Each public reference sheet shows five labelled poses using the existing AI-generated model assets, plus the corresponding barber instructions. Open any view to enlarge it, share the page link, or download the labelled landscape JPG. This does not process or share the user's photo.

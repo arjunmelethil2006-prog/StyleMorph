@@ -128,7 +128,32 @@ class StudioTests(TestCase):
         self.assertContains(r,"Cleanup brush")
         self.assertContains(r,'data-view=',count=6)
         self.assertContains(self.client.get("/"),"/multi-angle/")
-        self.assertContains(self.client.get(reverse("sw")),"stylemorph-shell-v10")
+        self.assertContains(self.client.get(reverse("sw")),"stylemorph-shell-v11")
         self.assertEqual(Client().post(reverse("multi_angle_tryon")).status_code,405)
         for slug in SPIN_STYLES:
             self.assertIsNotNone(finders.find(f"multi-cuts/{slug}.webp"),slug)
+
+
+class AngleSheetTests(TestCase):
+    def test_supported_styles_have_five_labelled_guest_views(self):
+        from .views import SPIN_STYLES
+        for slug in SPIN_STYLES:
+            with self.subTest(slug=slug):
+                page = self.client.get(reverse("angle_sheet", args=[slug]))
+                self.assertContains(page, 'class="ref-tile"', count=5)
+                self.assertContains(page, "/static/spins/" + slug + ".webp")
+                self.assertContains(page, "Download JPG")
+                self.assertContains(page, "AI-generated reference on a model")
+                self.assertContains(page, "Sides &amp; neckline")
+                self.assertEqual([row["index"] for row in page.context["frames"]], [0, 1, 5, 4, 3])
+
+    def test_unavailable_sheet_does_not_misrepresent_another_style(self):
+        from .views import SPIN_STYLES
+        slug = Hairstyle.objects.exclude(slug__in=SPIN_STYLES).first().slug
+        self.assertEqual(self.client.get(reverse("angle_sheet", args=[slug])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("angle_sheet", args=["not-a-real-cut"])).status_code, 404)
+
+    def test_preview_and_barber_guide_link_controls(self):
+        page = self.client.get(reverse("home"))
+        self.assertContains(page, 'id="spin-sheet"')
+        self.assertContains(page, 'id="guide-sheet"')

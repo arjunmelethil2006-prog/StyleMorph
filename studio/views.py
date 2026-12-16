@@ -3,7 +3,7 @@ import os
 from django.conf import settings
 from django.http import JsonResponse, HttpResponse
 from django.db import connection, DatabaseError
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 from .models import Hairstyle
@@ -88,3 +88,23 @@ def multi_angle_tryon(request):
     return render(request,"multi_angle.html",{
         "angles": angles, "styles": Hairstyle.objects.filter(slug__in=SPIN_STYLES),
     })
+
+# The five-picture sheet selects existing AI-generated reference poses.
+# Keep actual side labels; never mirror a reference because some cuts are asymmetric.
+REFERENCE_FRAMES = (
+    (0, "Front"),
+    (1, "Left front"),
+    (5, "Right front"),
+    (4, "Right rear"),
+    (3, "Back"),
+)
+
+
+@require_GET
+def angle_sheet(request, slug):
+    style = get_object_or_404(Hairstyle, slug=slug, slug__in=SPIN_STYLES)
+    frames = [
+        {"index": i, "label": label, "x": (i % 3) * 50, "y": (i // 3) * 100}
+        for i, label in REFERENCE_FRAMES
+    ]
+    return render(request, "angle_sheet.html", {"style": style, "frames": frames})
