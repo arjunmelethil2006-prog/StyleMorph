@@ -1,0 +1,29 @@
+#avatar-viewer{width:min(960px,calc(100% - 20px));max-height:94dvh;overscroll-behavior:contain}
+#avatar-viewer h2{font-size:clamp(1.65rem,4vw,2.55rem);margin:.28rem 2.5rem .5rem 0}
+.avatar-explainer{max-width:67ch}
+.avatar-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(.8rem,3vw,1.8rem);align-items:start}
+.avatar-display,.avatar-sidebar{min-width:0}
+.avatar-stage{position:relative;min-height:320px;height:min(53dvh,470px);width:100%;overflow:hidden;border:1px solid #77634388;border-radius:1rem;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 52% 45%,#41404c 0,#282733 48%,#191923 76%,#15151e 100%)}
+.avatar-stage::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#9a71461a,transparent 45%);pointer-events:none}
+.avatar-stage.is-grabbing{cursor:grabbing}
+.avatar-stage canvas{width:100%;height:100%;display:block;position:relative}
+#avatar-status{z-index:1;position:absolute;left:50%;top:48%;width:84%;transform:translate(-50%,-50%);text-align:center;color:#f5efe8;font-size:.95rem;pointer-events:none}
+#avatar-status:empty{display:none}
+#avatar-instructions{margin:.5rem 0 0;font-size:.8rem}
+.avatar-sidebar h3{font-size:1.42rem;margin:.1rem 0 .28rem}
+#avatar-shape-source{font-size:.9rem;margin-bottom:1rem;min-height:1.35em}
+.avatar-sidebar fieldset{margin:0;padding:0;border:0;min-width:0}
+.avatar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem .55rem}
+.avatar-fields label{display:block;font-weight:650;font-size:.83rem;min-width:0}
+.avatar-fields select{display:block;width:100%;padding:.52rem .4rem;margin-top:.23rem;min-height:42px;color:var(--ink);background:#1b181c;border:1px solid var(--border);border-radius:.45rem}
+.avatar-controls{display:flex;flex-wrap:wrap;gap:.35rem;margin:.85rem 0}
+.avatar-controls .btn{padding:.45rem .62rem}
+.avatar-sidebar .actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.65rem}
+.avatar-stage:focus-visible,.avatar-layout button:focus-visible,.avatar-layout select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.avatar-filter input{flex:none;accent-color:var(--gold);margin:0}
+@media(max-width:680px){
+  .avatar-layout{grid-template-columns:minmax(0,1fr)}
+  .avatar-stage{height:clamp(285px,46dvh,440px);min-height:285px}
+  #avatar-viewer .guide-content{padding:1rem}
+}
+@media print{#avatar-viewer{display:none!important}}

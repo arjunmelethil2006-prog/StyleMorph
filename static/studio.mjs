@@ -1,18 +1,25 @@
-import {connectSpin} from "./spin.mjs?v=5";
+import {connectAvatar} from "./avatar-3d.mjs?v=1";
+import {best3DStyle} from "./avatar-geometry.mjs?v=1";
 import {connectTryOn} from "./tryon.mjs?v=7";
 import {estimate,outline} from "./geometry.mjs?v=4";
 import {rankStyles} from "./rank.mjs?v=4";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);
 const styleRules=JSON.parse($("#style-rules").textContent);
-const spinDialog=$("#spin-viewer"), tryDialog=$("#try-viewer");
-const openSpin=connectSpin(spinDialog,"/static/spins/");
+const avatarDialog=$("#avatar-viewer"), tryDialog=$("#try-viewer");
+const openAvatar=connectAvatar(avatarDialog,initial);
 const tryOn=connectTryOn(tryDialog,detectFace);
-let activePreview;
+let activePreview, photoShape="";
 const sheetURL=style=>"/reference/"+encodeURIComponent(style.slug)+"/";
-function showSpin(style){activePreview=style;$("#spin-sheet").href=sheetURL(style);return openSpin(style);}
+function showAvatar(style){
+  activePreview=style;
+  const face=$("#shape").value.toLowerCase();
+  return openAvatar(style,{face,fromPhoto:!!photoShape&&photoShape===face,styleChanged:latest=>{
+    activePreview=latest;$("#avatar-sheet").href=sheetURL(latest);
+  }});
+}
 function showTry(style){activePreview=style;return tryOn.show(style);}
-$("#spin-try").addEventListener("click",()=>{spinDialog.close();showTry(activePreview);});
-$("#try-reference").addEventListener("click",()=>{tryDialog.close();showSpin(activePreview);});
+$("#avatar-try").addEventListener("click",()=>{avatarDialog.close();showTry(activePreview);});
+$("#try-reference").addEventListener("click",()=>{tryDialog.close();showAvatar(activePreview);});
 const bySlug=new Map(initial.map(x=>[x.slug,x]));
 const media="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
 const modelAsset="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -58,23 +65,20 @@ function card(style){
   if(style.fit===0)body.append(el("small","reason","No matches for the selected preferences."));
   const actions=el("div","look-links");
   if(style.spin){
-    const preview=button("360° preview","btn outline guide-link",()=>showSpin(style));
-    preview.setAttribute("aria-label","360° preview of "+style.name);
+    const preview=button("3D preview","btn outline guide-link",()=>showAvatar(style));
+    preview.setAttribute("aria-label","3D preview of "+style.name);
     actions.append(tryButton(style),preview,sheetLink(style));
   }
   actions.append(button("Barber guide →","btn outline guide-link",()=>showGuide(style)));
   body.append(actions);
   article.append(art,body);return article;
 }
-const search=$("#style-search"), category=$("#style-category"), spinOnly=$("#spin-only");
-const spinFeature=$("#spin-feature");
-spinFeature.hidden=false;
-spinFeature.addEventListener("click",()=>{
-  current=initial;search.value="";category.value="";spinOnly.checked=true;limit=12;
-  $("#catalogue-title").textContent="360° hairstyle previews";
-  $("#catalogue-note").textContent="Rotate a cut or open its five-angle barber sheet.";
-  $("#reset-catalogue").hidden=false;
-  updateCards();
+const search=$("#style-search"), category=$("#style-category"), avatarOnly=$("#avatar-only");
+$("#avatar-feature").hidden=false;
+$("#open-avatar").addEventListener("click",()=>{
+  const ranked=rankStyles(initial,styleRules,preferences());
+  const best=best3DStyle(initial,ranked);
+  if(best)showAvatar(best);
 });
 for(const name of [...new Set(initial.map(s=>s.category))].sort()){
   const option=el("option",null,name);option.value=name;category.append(option);
@@ -82,7 +86,7 @@ for(const name of [...new Set(initial.map(s=>s.category))].sort()){
 $("#catalogue-filters").hidden=false;
 function updateCards(){
   const q=search.value.trim().toLowerCase();
-  const shown=current.filter(s=>(!spinOnly.checked||s.spin)&&(!category.value||s.category===category.value)&&
+  const shown=current.filter(s=>(!avatarOnly.checked||s.spin)&&(!category.value||s.category===category.value)&&
     (!q||(s.name+" "+s.category).toLowerCase().includes(q)));
   const visible=shown.slice(0,limit);
   $("#catalogue").replaceChildren(...visible.map(card));
@@ -91,7 +95,7 @@ function updateCards(){
   $("#saved-cards").replaceChildren(...[...saved].map(id=>card(bySlug.get(id))));
   $("#saved-note").textContent=saved.size?saved.size+" saved locally on this device.":"Tap a heart to keep a style on this device.";
 }
-for(const element of [search,category,spinOnly])element.addEventListener("input",()=>{limit=12;updateCards();});
+for(const element of [search,category,avatarOnly])element.addEventListener("input",()=>{limit=12;updateCards();});
 $("#more-styles").addEventListener("click",()=>{limit+=12;updateCards();});
 function guideRows(style){return [["Top length & texture",style.top],["Sides & neckline",style.sides],
   ["Finish & styling",style.finish],["What to ask for",style.note]].filter(row=>row[1]);}
@@ -126,31 +130,33 @@ const recommendStatus=$("#recommend-status"), quickResults=$("#quick-results"), 
 $("#view-matches").addEventListener("click",e=>{
   e.preventDefault();$("#explore").scrollIntoView({block:"start"});
 });
-$("#preferences").addEventListener("submit",e=>{
-  e.preventDefault();
-  const p=Object.fromEntries([...new FormData(e.currentTarget)]
+function preferences(){
+  return Object.fromEntries([...new FormData($("#preferences"))]
     .filter(([key])=>["shape","texture","length","upkeep"].includes(key))
     .map(([k,v])=>[k,String(v).toLowerCase()]));
-  const ranked=rankStyles(initial,styleRules,p);
+}
+$("#preferences").addEventListener("submit",e=>{
+  e.preventDefault();
+  const ranked=rankStyles(initial,styleRules,preferences());
   if(!ranked){
     recommendStatus.textContent="Pick at least one preference above, such as Wavy hair. You don’t need a photo.";
     quickResults.hidden=true;viewMatches.hidden=true;
     return;
   }
-  current=ranked;search.value="";category.value="";spinOnly.checked=false;limit=12;
+  current=ranked;search.value="";category.value="";avatarOnly.checked=false;limit=12;
   $("#catalogue-title").textContent="Your recommended hairstyles";
   $("#catalogue-note").textContent="Ranked by the preferences you selected.";
   $("#reset-catalogue").hidden=false;updateCards();
   quickResults.replaceChildren(...ranked.slice(0,3).map(style=>{
     const li=el("li");li.append(button(style.name+" · "+style.fit+"% fit","btn outline guide-link",()=>showGuide(style)));
-    if(style.spin){const preview=button("360° preview","btn outline guide-link",()=>showSpin(style));preview.setAttribute("aria-label","360° preview of "+style.name);li.append(tryButton(style),preview,sheetLink(style));}
+    if(style.spin){const preview=button("3D preview","btn outline guide-link",()=>showAvatar(style));preview.setAttribute("aria-label","3D preview of "+style.name);li.append(tryButton(style),preview,sheetLink(style));}
     return li;
   }));
   quickResults.hidden=false;viewMatches.hidden=false;
-  recommendStatus.textContent="Top matches for your selections. Try a supported cut on your photo, see its 360° reference, or tap the name for a barber guide.";
+  recommendStatus.textContent="Top matches for your selections. Try a supported cut on your photo, open its 3D preview, or tap the name for a barber guide.";
 });
 $("#reset-catalogue").addEventListener("click",()=>{
-  current=initial;search.value="";category.value="";spinOnly.checked=false;limit=12;quickResults.hidden=true;viewMatches.hidden=true;recommendStatus.textContent="Choose at least one preference to get matches. A photo is optional.";$("#catalogue-title").textContent="Explore hairstyles";
+  current=initial;search.value="";category.value="";avatarOnly.checked=false;limit=12;quickResults.hidden=true;viewMatches.hidden=true;recommendStatus.textContent="Choose at least one preference to get matches. A photo is optional.";$("#catalogue-title").textContent="Explore hairstyles";
   $("#catalogue-note").textContent=allCount;
   $("#reset-catalogue").hidden=true;updateCards();
 });
@@ -218,6 +224,7 @@ function stopCamera(){
   if(canvas.hidden)placeholder.hidden=false;
 }
 function clearPhoto(){
+  photoShape="";
   stopCamera();tryOn.clear();
   ++scanVersion;canvas.width=1;canvas.height=1;canvas.hidden=true;placeholder.hidden=false;
   $("#clear-photo").hidden=true;$("#result").textContent="Find your fit";
@@ -260,9 +267,10 @@ async function scan(file){
     for(const p of result.landmarks){
       ctx.beginPath();ctx.fillStyle="#fff3d7";ctx.arc(p.x*canvas.width,p.y*canvas.height,Math.max(1.3,canvas.width/(result.mesh?170:240)),0,2*Math.PI);ctx.fill();
     }
+    photoShape=shape;
     $("#shape").value=title(shape);$("#result").textContent="Estimated: "+title(shape);
     $("#measurements").textContent="Length / width "+height.toFixed(2)+" · Forehead / width "+forehead.toFixed(2)+" · Jaw / width "+jaw.toFixed(2)+".";
-    status.textContent=(result.kind?"Scan complete in compatibility mode. ":"Scan complete. ")+"Confirm the estimate and select your hair texture.";
+    status.textContent=(result.kind?"Scan complete in compatibility mode. ":"Scan complete. ")+"Confirm the estimate, then open the 3D preview or get recommendations.";
   }catch(e){status.textContent=e.message+" You can select a shape manually instead.";}
 }
 for(const id of ["photo","camera"])$("#"+id).addEventListener("change",e=>{scan(e.target.files[0]);e.target.value="";});

@@ -1,5 +1,5 @@
-const CACHE="stylemorph-shell-v11";
-const ASSETS=["/","/multi-angle/","/static/multi-angle.mjs?v=2","/static/multi-assets.mjs?v=1","/static/multi-angle.css?v=1","/manifest.webmanifest","/static/style.css?v=7","/static/studio.mjs?v=8","/static/tryon.mjs?v=7","/static/try-fit.mjs?v=7","/static/spin.mjs?v=5","/static/geometry.mjs?v=4","/static/rank.mjs?v=4",
+const CACHE="stylemorph-shell-v12";
+const ASSETS=["/","/multi-angle/","/static/multi-angle.mjs?v=2","/static/multi-assets.mjs?v=1","/static/multi-angle.css?v=1","/manifest.webmanifest","/static/style.css?v=8","/static/studio.mjs?v=9","/static/tryon.mjs?v=7","/static/try-fit.mjs?v=7","/static/avatar-3d.mjs?v=1","/static/avatar-geometry.mjs?v=1","/static/avatar-3d.css?v=1","/static/geometry.mjs?v=4","/static/rank.mjs?v=4",
   "/static/angle-sheet.mjs?v=1","/static/angle-sheet.css?v=1","/static/account.css","/static/vendor/bootstrap.min.css","/static/icon-192.png","/static/icon-512.png",
   ...["hero","textured-quiff","french-crop","low-taper","side-part","crew-cut","curly-taper","brush-back","curtains"].map(x=>"/static/looks/"+x+".svg")];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));

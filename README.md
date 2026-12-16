@@ -6,7 +6,7 @@ An installable, mobile-first men's hairstyle studio. The charcoal-and-gold desig
 - **Recommendations:** Django serves the database catalogue. The browser ranks 101 cuts using your face shape, chosen hair texture, current hair length and maintenance preference. Fit estimates are compatibility scores, not model confidence or beauty scores. Hair type is selected manually, not inferred from a photo.
 - **Barber cards:** read top length, sides/taper and styling instructions; copy, share through your device, or print/save as a PDF. Save favourite cut IDs on this device.
 - **Installable PWA:** Chrome/Edge installation or Add to Home Screen on supported browsers. The shell, haircut catalogue and saved cards can open offline after one successful online visit. Load the scanner online. Once the catalogue is loaded, the browser can rank it offline.
-- **Privacy:** photos and facial landmarks stay in browser memory. The app has no upload endpoint. Your photo and recommendation choices stay on the device when using the app. Google/JsDelivr serve model files, not analysis results. No accounts or server-side photo history. There is no virtual try-on, 3D/360° rendering or salon booking in this version.
+- **Privacy:** photos and facial landmarks stay in browser memory. The app has no upload endpoint. Your photo and recommendation choices stay on the device when using the app. Google/JsDelivr serve model files, not analysis results. Optional accounts are available, but there is no server-side photo history. The selfie overlay and animated 3D avatar are separate tools.
 
 ## Run in PyCharm (Windows)
 Open the extracted **StyleMorphAI** directory, then run in PowerShell:
@@ -41,11 +41,9 @@ The default feature uses an opt-in browser location or an entered locality and o
 To enable ranked cards with Google Maps ratings/counts inside the app, configure **Places API (New)** in a Google Cloud project with billing enabled and add the API-restricted server key to Render as the secret `GOOGLE_PLACES_API_KEY`. Set a project quota and billing alerts before enabling it. The app sends approximate coordinates only on an explicit location search, requests at most 15 barbers within 5 km, and orders them by a rating adjusted for review count. It uses the Google Maps links for full reviews and directions. It does not store Places results.
 The photo scanner uses a CPU landmark fallback on devices without working WebGL via the locally executing Face API browser bundle from JSDelivr. Estimates may vary between models.
 
-### 360° reference previews
+### Animated 3D hairstyle preview
 
-Selected hairstyles show a 360° preview in recommendations, the catalogue, and saved looks. A preview is a six-angle AI-generated reference of a model, not a personalised try-on or a continuous 3D render. The viewer supports mouse/touch dragging, the angle slider and accessible buttons. Images load on demand and can reopen offline once saved in the app cache.
-
-To add another cut, save a WebP contact sheet in `static/spins/<hairstyle-slug>.webp` with six equal square tiles in a 3×2 layout: front, left front, left rear, back, right rear, right front in reading order. Register the slug in `SPIN_STYLES` in `studio/views.py`. Check the views before publishing; do not reuse another cut's images.
+Scan a front-facing photo or pick a face shape, then select **Open 3D preview**. StyleMorph ranks the supported cuts using the current preferences and builds a stylized head shape with a matching procedural haircut. Drag, pause, or use the rotation buttons, and change the hairstyle, face shape, model skin tone, and hair color. The 3D model is a visual guide, not a reconstruction of the person’s face. Photos stay on the device. The 3D renderer is Three.js (MIT), pinned to 0.160.1 and loaded on demand. A WebGL-compatible browser and internet connection are required to load it.
 
 ### Selfie try-on
 
@@ -65,4 +63,4 @@ Use **Account** in the homepage header to log in, or open `/signup/` to create a
 
 ### Five-angle barber sheets
 
-Open **5-angle sheet** from a supported style in Explore, a recommendation, its 360° preview, or the barber guide. Each public reference sheet shows five labelled poses using the existing AI-generated model assets, plus the corresponding barber instructions. Open any view to enlarge it, share the page link, or download the labelled landscape JPG. This does not process or share the user's photo.
+Open **5-angle sheet** from a supported style in Explore, a recommendation, its 3D preview, or the barber guide. Each public reference sheet shows five labelled poses using the existing AI-generated model assets, plus the corresponding barber instructions. Open any view to enlarge it, share the page link, or download the labelled landscape JPG. This does not process or share the user's photo.
