@@ -41,6 +41,7 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
   const q=s=>dialog.querySelector(s), canvas=q("#try-canvas"), ctx=canvas.getContext("2d");
   const status=q("#try-status"), tools=q("#try-tools"), input=q("#try-photo");
   const patchControl=q("#try-clean"), saveButton=q("#try-save"), styleSelect=q("#try-style");
+  const manualStart=q("#try-manual-start");
   const supported=new Map(styles.filter(s=>Object.hasOwn(CUTS,s.slug)).map(s=>[s.slug,s]));
   for(const s of supported.values())styleSelect.add(new Option(s.name,s.slug));
   const fields=[...tools.querySelectorAll("input[type=range]")], images=new Map();
@@ -51,11 +52,21 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
   let sample, prepared=null, adjusted, matchLight=true, placing=false;
   let maskState="idle", showingOriginal=false, gesture, moved=false;
   let guard=null, patch=null, patchEnabled=true, patchState="empty", faceState="empty", patchVersion=0;
-  let manualGuard=false, retainedFit=null;
+  let manualGuard=false, retainedFit=null, scanTimer=0, repairTimer=0;
+  let manualRequested=false;
+  const clearTimers=()=>{clearTimeout(scanTimer);clearTimeout(repairTimer);};
+  function startScanTimer(){
+    clearTimeout(scanTimer);
+    scanTimer=setTimeout(()=>{
+      if(faceState==="loading"){faceState="slow";update();}
+    },4500);
+  }
   const safeFit=()=>guard||[clamp(placement.y+.04,.08,.82),clamp(placement.y+.04,.08,.82)];
 
   function analysisStatus(){
-    if(faceState==="loading")return "Finding your hairline and protecting your face…";
+    if(faceState==="loading")return "Finding your hairline… You can fit the cut manually now.";
+    if(faceState==="slow")return "The face model is taking longer than usual. Tap Fit manually, then tap your hairline in the photo.";
+    if(patchState==="slow"&&patchEnabled)return "The haircut is ready. Hair cleanup is still loading in the background.";
     if(faceState==="failed")return "Couldn’t align your face. Tap Set hairline and choose the middle of your hairline.";
     if(patchState==="loading"&&patchEnabled)return "Detecting existing hair on this device…";
     if(patchState==="failed"&&patchEnabled)return "Hair cleanup isn’t available for this photo. You can still preview the cut.";
@@ -64,16 +75,18 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
     return "Drag the haircut or tap Set hairline to refine the fit.";
   }
   async function preparePatch(){
-    if(!photo||!guard||!retainedFit||manualGuard||!patchEnabled||patchState==="ready"||patchState==="loading")return;
+    if(!photo||!guard||!retainedFit||manualGuard||!patchEnabled||patchState==="ready"||patchState==="loading"||patchState==="slow")return;
     const revision=++patchVersion,key=version;
     patchState="loading";update();
+    clearTimeout(repairTimer);
+    repairTimer=setTimeout(()=>{if(revision===patchVersion&&patchState==="loading"){patchState="slow";update();}},3000);
     try{
       const result=await computeHairPatch(photo,retainedFit,guard,canvas.width,canvas.height);
       if(revision!==patchVersion||key!==version)return;
-      patch=result;patchState="ready";
+      clearTimeout(repairTimer);patch=result;patchState="ready";
     }catch(error){
       if(revision!==patchVersion||key!==version)return;
-      patchState=error instanceof NoHairPatch?"no-target":"failed";
+      clearTimeout(repairTimer);patchState=error instanceof NoHairPatch?"no-target":"failed";
     }
     update();
   }
@@ -135,6 +148,9 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
     q("#try-placeholder").hidden=!!photo;
     q("#try-remove").hidden=!photo;
     tools.hidden=!photo||!head;
+    manualStart.hidden=!photo||!!guard;
+    manualStart.disabled=!head;
+    manualStart.setAttribute("aria-pressed",String(placing&&!guard));
     saveButton.disabled=!photo||!head||!guard||showingOriginal;
     patchControl.disabled=!guard||manualGuard;
     if(placing)message("Tap the middle of your natural hairline to position the cut.");
@@ -143,8 +159,8 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
     schedule();
   }
   function clear() {
-    ++version;++patchVersion;photo=null;fileKey=null;sample=null;auto=DEFAULT;placement={...DEFAULT};moved=false;showingOriginal=false;
-    guard=null;patch=null;patchState="empty";faceState="empty";manualGuard=false;retainedFit=null;
+    clearTimers();++version;++patchVersion;photo=null;fileKey=null;sample=null;auto=DEFAULT;placement={...DEFAULT};moved=false;showingOriginal=false;
+    guard=null;patch=null;patchState="empty";faceState="empty";manualGuard=false;manualRequested=false;retainedFit=null;
     setPlacing(false);
     q("#try-original").setAttribute("aria-pressed","false");
     canvas.width=1;canvas.height=1;effects.width=1;effects.height=1;input.value="";
@@ -164,7 +180,8 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
       const f=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight));
       canvas.width=Math.max(1,Math.round(img.naturalWidth*f));canvas.height=Math.max(1,Math.round(img.naturalHeight*f));
       photo=img;auto=DEFAULT;moved=false;showingOriginal=false;setPlacing(false);
-      ++patchVersion;guard=null;patch=null;patchState="empty";faceState="loading";manualGuard=false;retainedFit=null;
+      clearTimers();++patchVersion;guard=null;patch=null;patchState="empty";faceState="loading";manualGuard=false;manualRequested=false;retainedFit=null;
+      startScanTimer();
       const thumb=document.createElement("canvas"), g=Math.min(1,180/Math.max(canvas.width,canvas.height));
       thumb.width=Math.max(1,Math.round(canvas.width*g));thumb.height=Math.max(1,Math.round(canvas.height*g));
       const reader=thumb.getContext("2d",{willReadFrequently:true});
@@ -187,13 +204,15 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
     } catch { if(run===version)faceUnavailable(file); }
   }
   function faceUnavailable(file){
-    if(file===fileKey&&!guard){faceState="failed";update();}
+    if(file===fileKey&&!guard){clearTimeout(scanTimer);faceState="failed";update();}
   }
   function align(file, points,w,h) {
     if(file!==fileKey)return false;
+    // Don’t snap the cut away from a manually chosen position when a slow model finishes.
+    if(manualRequested||manualGuard)return true;
     const next=selfiePlacement(points,w,h),boundary=faceGuard(points,w,h);
     if(!next||!boundary)return false;
-    guard=boundary;retainedFit=next;faceState="ready";manualGuard=false;
+    clearTimeout(scanTimer);guard=boundary;retainedFit=next;faceState="ready";manualGuard=false;
     auto=next;if(!moved){setPlacement(auto);prepare();}
     update();
     if(dialog.open)preparePatch();
@@ -208,7 +227,14 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
     canvas.classList.toggle("placing",state);
     q("#try-place").setAttribute("aria-pressed",String(state));
   }
+  manualStart.addEventListener("click",()=>{
+    manualRequested=true;
+    setPlacing(true);
+    update();
+    canvas.scrollIntoView({block:"nearest"});
+  });
   q("#try-place").addEventListener("click",()=>{
+    if(!guard)manualRequested=!placing;
     if(showingOriginal){showingOriginal=false;q("#try-original").setAttribute("aria-pressed","false");}
     setPlacing(!placing);update();
   });
@@ -221,7 +247,7 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
       const r=canvas.getBoundingClientRect();
       moved=true;
       const y=clamp((e.clientY-r.top)/r.height,.02,.98);
-      if(!guard||manualGuard){guard=[clamp(y+.04,.08,.82),clamp(y+.04,.08,.82)];manualGuard=true;faceState="ready";}
+      if(!guard||manualGuard){clearTimeout(scanTimer);guard=[clamp(y+.04,.08,.82),clamp(y+.04,.08,.82)];manualGuard=true;faceState="ready";}
       setPlacement({...placement,x:clamp((e.clientX-r.left)/r.width,.02,.98),y});
       setPlacing(false);prepare();update();return;
     }
@@ -237,7 +263,7 @@ export function connectTryOn(dialog, detectFace, styles, styleChanged) {
   });
   for(const event of ["pointerup","pointercancel","lostpointercapture"])
     canvas.addEventListener(event,()=>{if(gesture){gesture=null;prepare();schedule();}});
-  q("#try-reset").addEventListener("click",()=>{moved=false;setPlacing(false);if(manualGuard){guard=null;manualGuard=false;faceState="failed";}setPlacement(auto);prepare();update();});
+  q("#try-reset").addEventListener("click",()=>{moved=false;setPlacing(false);if(manualGuard){guard=null;manualGuard=false;manualRequested=false;faceState="failed";}setPlacement(auto);prepare();update();});
   patchControl.addEventListener("click",()=>{
     patchEnabled=!patchEnabled;patchControl.setAttribute("aria-pressed",String(patchEnabled));
     if(patchEnabled){if(patchState==="failed")patchState="empty";preparePatch();}

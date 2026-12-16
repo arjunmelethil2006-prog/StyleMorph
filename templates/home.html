@@ -3,12 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101012"><meta name="description" content="An installable grooming studio with private face analysis and barber-ready haircut guides.">
 <title>StyleMorph AI · Your Grooming Studio</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://storage.googleapis.com" crossorigin>
 <link rel="manifest" href="{% url 'manifest' %}">
 <link rel="icon" href="{% static 'icon-192.png' %}"><link rel="apple-touch-icon" href="{% static 'icon-192.png' %}">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
 <link rel="stylesheet" href="{% static 'style.css' %}?v=9">
 <link rel="stylesheet" href="{% static 'avatar-3d.css' %}?v=1">
-<script type="module" src="{% static 'studio.mjs' %}?v=10"></script>
+<script type="module" src="{% static 'studio.mjs' %}?v=11"></script>
 <link rel="stylesheet" href="{% static 'account.css' %}">
 </head><body>
 <header class="top"><div class="wrap top-inner">
@@ -125,6 +127,7 @@
 <a class="btn outline" href="{% url "multi_angle_tryon" %}">Try my own angles</a>
 <button class="btn outline" id="try-remove" type="button" hidden>Remove photo</button></div>
 <p class="subtle try-status" id="try-status" role="status"></p>
+<div class="try-actions"><button class="btn gold" id="try-manual-start" type="button" aria-pressed="false" hidden>Fit manually</button></div>
 <div id="try-placeholder" class="try-placeholder"><span aria-hidden="true">◎</span> Use a well-lit selfie with the top of your head visible.</div>
 <canvas id="try-canvas" role="img" aria-label="Front-facing photo with the selected hairstyle overlay" hidden></canvas>
 <fieldset class="try-tools" id="try-tools" hidden><legend class="visually-hidden">Adjust the hairstyle overlay</legend>

@@ -1,6 +1,6 @@
 import {connectAvatar} from "./avatar-3d.mjs?v=1";
 import {best3DStyle} from "./avatar-geometry.mjs?v=1";
-import {connectTryOn} from "./tryon.mjs?v=8";
+import {connectTryOn} from "./tryon.mjs?v=9";
 import {estimate,outline} from "./geometry.mjs?v=4";
 import {rankStyles} from "./rank.mjs?v=4";
 const $=x=>document.querySelector(x), initial=JSON.parse($("#initial-styles").textContent);
